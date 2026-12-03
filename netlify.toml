@@ -7,6 +7,13 @@
   # fallback defaults in README.md and server/config/*. Keep scanning active for real secrets.
   SECRETS_SCAN_OMIT_KEYS = "DB_STORAGE"
 
+# Proxy API requests server-side to the Nodaroo Express backend (must precede SPA fallback)
+[[redirects]]
+  from = "/api/*"
+  to = "http://us4.nodaroo.fun:26155/api/:splat"
+  status = 200
+  force = true
+
 # Fallback to index.html for client-side React Router navigation
 [[redirects]]
   from = "/*"
