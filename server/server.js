@@ -10,6 +10,12 @@ import { apiLimiter } from "./middleware/rateLimit.js";
 const app = express();
 const PORT = config.port;
 
+// Trust the first reverse-proxy hop in production (Netlify/Nginx/Cloudflare)
+// so express-rate-limit identifies real client IPs from X-Forwarded-For.
+if (config.isProduction) {
+  app.set("trust proxy", 1);
+}
+
 // --- Security middleware -------------------------------------------------
 // Security headers (in dev, helmet loosens CSP for Vite's HMR websocket)
 app.use(
@@ -94,9 +100,9 @@ sequelize.authenticate()
   })
   .then(() => {
     console.log("Database tables synchronized successfully.");
-    // Start listening
-    app.listen(PORT, () => {
-      console.log(`Server is running in ${config.nodeEnv} mode on http://localhost:${PORT}`);
+    // Start listening on all interfaces for container/VPS hosting
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Server is running in ${config.nodeEnv} mode on http://0.0.0.0:${PORT}`);
     });
   })
   .catch((err) => {
