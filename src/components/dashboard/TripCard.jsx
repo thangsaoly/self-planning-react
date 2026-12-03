@@ -1,16 +1,7 @@
-// ── Travel type color mapping ─────────────────────────────────────────────
-const typeColors = {
-    Citytrip: "bg-(--color-tag-citytrip)",
-    Roadtrip: "bg-(--color-tag-roadtrip)",
-    Beach: "bg-(--color-tag-beachholiday)",
-    Festival: "bg-(--color-tag-festivaltrip)",
-    Camping: "bg-(--color-tag-camping)",
-    Hiking: "bg-(--color-tag-hiking)",
-};
+import { FALLBACK_TRIP_IMAGE, getTravelTypeMeta } from "../../utils/travelTypes";
 
 const dayFormatter = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 
-// Parse an ISO-ish date string; null when missing or invalid
 const parseDate = (value) => {
     if (!value) return null;
     const ms = Date.parse(value);
@@ -19,18 +10,21 @@ const parseDate = (value) => {
 
 export default function TripCard({ trip, onClick, sectionType, onDragStart }) {
     const totalTasks = (trip.todos?.length || 0) + (trip.packing?.length || 0);
-    const completedTasks = (trip.todos?.filter(t => t.isDone).length || 0) + (trip.packing?.filter(p => p.isPacked).length || 0);
+    const completedTasks =
+        (trip.todos?.filter((t) => t.isDone).length || 0) +
+        (trip.packing?.filter((p) => p.isPacked).length || 0);
     const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
-    // Date-range chip (hidden when both dates missing/invalid)
     const startMs = parseDate(trip.startDate);
     const endMs = parseDate(trip.endDate);
-    const dateRangeLabel = [
-        startMs !== null ? dayFormatter.format(new Date(startMs)) : null,
-        endMs !== null ? dayFormatter.format(new Date(endMs)) : null,
-    ].filter(Boolean).join(" – ") || null;
+    const dateRangeLabel =
+        [
+            startMs !== null ? dayFormatter.format(new Date(startMs)) : null,
+            endMs !== null ? dayFormatter.format(new Date(endMs)) : null,
+        ]
+            .filter(Boolean)
+            .join(" – ") || null;
 
-    // Countdown chip for upcoming trips ("in Nd"); hidden when startDate missing/invalid
     let countdownDays = null;
     if (sectionType === "upcoming" && startMs !== null) {
         const todayMs = Date.parse(new Date().toISOString().slice(0, 10));
@@ -39,63 +33,86 @@ export default function TripCard({ trip, onClick, sectionType, onDragStart }) {
         }
     }
 
+    const typeMeta = getTravelTypeMeta(trip.typeClass || trip.type);
+
     return (
-        <div
+        <article
+            role="button"
+            tabIndex={0}
             draggable
             onDragStart={(e) => onDragStart(e, trip, sectionType)}
             onClick={onClick}
-            className="card group snap-start shrink-0 flex flex-col items-start bg-(--color-bg-card) rounded-[10px] border border-[rgba(255,255,255,0.06)] hover:-translate-y-1 hover:ring-2 hover:ring-(--color-card-ring) transition-all duration-300 cursor-grab active:cursor-grabbing relative overflow-hidden"
+            onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onClick?.();
+                }
+            }}
+            className="group snap-start shrink-0 flex w-[292px] min-h-[264px] flex-col overflow-hidden rounded-xl border border-(--color-border-primary) bg-(--color-bg-card) transition-all duration-200 hover:-translate-y-0.5 hover:border-(--color-border-tertiary) hover:shadow-(--shadow-md) active:translate-y-0 cursor-pointer"
         >
-            <div className="img w-[280px] h-[150px] overflow-hidden pointer-events-none">
+            <div className="relative h-[156px] w-full overflow-hidden bg-(--color-bg-primary) pointer-events-none">
                 <img
-                    src={trip.image}
+                    src={trip.image || FALLBACK_TRIP_IMAGE}
                     alt={trip.name}
-                    className="w-[280px] h-[150px] object-cover rounded-t-[10px] transition-transform duration-700 group-hover:scale-[1.06]"
+                    onError={(e) => {
+                        e.currentTarget.src = FALLBACK_TRIP_IMAGE;
+                    }}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                 />
-            </div>
-            {/* Progress Bar overlay at bottom of image */}
-            {totalTasks > 0 && (
-                <div className="absolute top-[146px] left-0 w-full h-1.5 bg-black/20">
-                    <div
-                        className="h-full rounded-full bg-gradient-to-r from-[var(--color-primary-blue)] to-[var(--color-primary-blue-light)] transition-all duration-500"
-                        style={{ width: `${progress}%` }}
-                    />
-                </div>
-            )}
-
-            <div className="info flex flex-col p-2.5 gap-1.5 w-full pointer-events-none">
-                <div className="flex justify-between items-center w-full">
-                    <span className="text-(--color-text-primary) font-medium truncate">
-                        {trip.emoji} {trip.name}
+                <div className="scrim-cover" />
+                {countdownDays !== null && (
+                    <span
+                        className={`absolute top-2.5 right-2.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tabular-nums backdrop-blur-sm ${
+                            countdownDays < 7
+                                ? "border-(--color-text-accent)/45 bg-black/65 text-(--color-text-accent)"
+                                : "border-white/15 bg-black/55 text-white/90"
+                        }`}
+                    >
+                        {countdownDays === 0 ? "Today" : `in ${countdownDays}d`}
                     </span>
-                    {totalTasks > 0 && (
-                        <span className="text-[10px] text-(--color-text-secondary) font-medium">
-                            {progress}%
+                )}
+            </div>
+
+            <div className="flex flex-1 flex-col gap-2.5 p-4 pointer-events-none">
+                <h3 className="text-[15px] font-semibold text-(--color-text-primary) truncate">
+                    {trip.name}
+                </h3>
+
+                <div className="flex flex-wrap items-center gap-2">
+                    {trip.type && (
+                        <span
+                            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium ${typeMeta.badgeClass}`}
+                        >
+                            <i className={`fi ${typeMeta.icon} text-[10px]`} aria-hidden="true" />
+                            {trip.type}
+                        </span>
+                    )}
+                    {dateRangeLabel && (
+                        <span className="text-xs text-(--color-text-muted) tabular-nums">
+                            {dateRangeLabel}
                         </span>
                     )}
                 </div>
-                <div
-                    className={`travel-type flex items-center px-2.5 py-1 rounded-[10px] w-fit text-xs text-(--color-text-primary) ${typeColors[trip.typeClass] || "bg-(--color-primary-blue)"}`}
-                >
-                    {trip.type}
+
+                <div className="mt-auto pt-2 flex flex-col gap-1.5">
+                    {totalTasks > 0 ? (
+                        <>
+                            <div className="flex items-center justify-between text-[11px] text-(--color-text-muted) tabular-nums">
+                                <span>Checklist</span>
+                                <span>{progress}%</span>
+                            </div>
+                            <div className="h-1 w-full overflow-hidden rounded-full bg-(--color-bg-primary)">
+                                <div
+                                    className="h-full rounded-full bg-(--color-primary-blue) transition-all duration-300"
+                                    style={{ width: `${progress}%` }}
+                                />
+                            </div>
+                        </>
+                    ) : (
+                        <span className="text-[11px] text-(--color-text-muted)">Open to add details</span>
+                    )}
                 </div>
-                {(dateRangeLabel || countdownDays !== null) && (
-                    <div className="flex flex-wrap gap-1.5">
-                        {dateRangeLabel && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[rgba(255,255,255,0.08)] text-(--color-text-secondary)">
-                                {dateRangeLabel}
-                            </span>
-                        )}
-                        {countdownDays !== null && (
-                            <span
-                                className={`text-[10px] px-2 py-0.5 rounded-full bg-[rgba(255,255,255,0.08)] ${countdownDays < 7 ? "text-(--color-text-accent)" : "text-(--color-text-secondary)"}`}
-                            >
-                                in {countdownDays}d
-                            </span>
-                        )}
-                    </div>
-                )}
             </div>
-        </div>
+        </article>
     );
 }

@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
-
 html {
   scroll-behavior: smooth;
+  background-color: var(--color-bg-primary);
 }
 
 :root {
-  font-family: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  line-height: 1.5;
+  font-family: var(--font-family-primary);
+  line-height: 1.55;
   font-weight: 400;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -20,6 +20,8 @@ body {
   min-height: 100vh;
   background-color: var(--color-bg-primary);
   color: var(--color-text-primary);
+  font-family: var(--font-family-primary);
+  caret-color: var(--color-primary-blue-light);
 }
 
 #root {
@@ -27,7 +29,61 @@ body {
   min-height: 100vh;
 }
 
-/* Hide scrollbar but keep functionality */
+/* Normalize Flaticon UIcons vertical alignment globally (kills baseline drift) */
+.fi {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.fi::before {
+  display: block;
+  line-height: 1;
+}
+
+/* Dark-safe native select options */
+select option {
+  background-color: var(--color-bg-card);
+  color: var(--color-text-primary);
+}
+
+/* Browser surfaces: selection, links, scrollbars, tabular numerals */
+::selection {
+  background-color: rgba(37, 99, 235, 0.35);
+  color: var(--color-text-primary);
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(243, 241, 236, 0.14);
+  border-radius: 9999px;
+  border: 2px solid var(--color-bg-primary);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(243, 241, 236, 0.24);
+}
+
+/* Hide scrollbar while keeping scrollability */
 .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -37,11 +93,31 @@ body {
   display: none;
 }
 
-/* Fade in animation */
+/* Balanced headings */
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+/* Global keyboard focus ring */
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Purposeful, fluid product motion */
+@keyframes backdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-backdrop-in {
+  animation: backdropIn 0.18s ease-out forwards;
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(-10px);
+    transform: translateY(-4px);
   }
   to {
     opacity: 1;
@@ -50,36 +126,54 @@ body {
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.2s ease-out forwards;
+  animation: fadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Slide up animation */
-@keyframes slide-up {
-  0% { transform: translateY(100%); opacity: 0; }
-  100% { transform: translateY(0); opacity: 1; }
-}
-
-.animate-slide-up {
-  animation: slide-up 0.3s ease-out forwards;
-}
-
-/* Scale up animation */
-@keyframes scaleUp {
+@keyframes tabIn {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: translateY(0);
+  }
+}
+
+.animate-tab-in {
+  animation: tabIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes sheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-in {
+  animation: sheetIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes scaleUp {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
   }
 }
 
 .animate-scale-up {
-  animation: scaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: scaleUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Progress bar animation */
 @keyframes progress-bar {
   from { width: 100%; }
   to { width: 0%; }
@@ -89,68 +183,7 @@ body {
   animation: progress-bar 3s linear forwards;
 }
 
-/* Markdown Typography */
-.prose h1, .prose h2, .prose h3 {
-  font-weight: 600;
-  margin-top: 0.5em;
-  margin-bottom: 0.5em;
-}
-.prose h1 { font-size: 1.25em; }
-.prose h2 { font-size: 1.15em; }
-.prose h3 { font-size: 1.05em; }
-.prose p {
-  margin-top: 0.5em;
-  margin-bottom: 0.5em;
-}
-.prose ul {
-  list-style-type: disc;
-  padding-left: 1.25em;
-  margin-top: 0.25em;
-  margin-bottom: 0.25em;
-}
-.prose ol {
-  list-style-type: decimal;
-  padding-left: 1.25em;
-  margin-top: 0.25em;
-  margin-bottom: 0.25em;
-}
-.prose li {
-  margin-top: 0.15em;
-  margin-bottom: 0.15em;
-}
-.prose strong {
-  font-weight: 600;
-}
-.prose a {
-  color: var(--color-primary-blue);
-  text-decoration: underline;
-}
-.prose code {
-  background-color: rgba(0, 0, 0, 0.05);
-  padding: 0.1em 0.3em;
-  border-radius: 0.25em;
-  font-family: monospace;
-  font-size: 0.9em;
-}
-
-/* ==========================================================================
-   UI REFRESH FOUNDATION (tokens in src/styles/colors.css, hook in
-   src/hooks/useReveal.jsx). Consumed by Dashboard, TripDetailModal, Landing.
-
-   Collapse pattern — pure Tailwind, documented here (no class needed):
-     outer: className={expanded
-       ? 'grid grid-rows-[1fr] transition-[grid-template-rows] duration-300 ease-out'
-       : 'grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-out'}
-     inner: className='min-h-0 overflow-hidden'  (content stays mounted)
-   ========================================================================== */
-
-/* Global focus ring for keyboard navigation */
-:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-
-/* Reduced-motion kill-switch: neutralize all animations/transitions app-wide */
+/* Reduced-motion kill-switch */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -163,7 +196,7 @@ body {
   }
 }
 
-/* Skeleton shimmer sweep (dashboard loading placeholders) */
+/* Skeleton shimmer sweep */
 @keyframes shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
@@ -187,32 +220,19 @@ body {
   );
   background-size: 200% 100%;
   background-position: 200% 0;
-  animation: shimmer 1.4s ease-in-out infinite;
+  animation: shimmer 1.5s ease-in-out infinite;
   pointer-events: none;
 }
 
-/* Gentle vertical float (decorative icons / hero image) */
-@keyframes float {
-  0%,
-  100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-}
-
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-/* Scroll-reveal fade-up, staggered via style { "--i": n } (see useReveal.jsx).
-   Hidden state lives ONLY inside no-preference so content is never invisible
-   when motion is reduced or JS fails. */
+/* Subtle scroll-reveal (keeps content visible when reduced-motion is set) */
 @media (prefers-reduced-motion: no-preference) {
   .reveal {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(10px);
     transition:
-      opacity 0.5s ease,
-      transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-    transition-delay: calc(var(--i, 0) * 70ms);
+      opacity 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: calc(var(--i, 0) * 50ms);
   }
 
   .reveal.revealed {
@@ -221,9 +241,7 @@ body {
   }
 }
 
-/* Numeric inputs: hide the tiny spinner arrows — amounts are typed via
-   keyboard, not scrolled/spun. Keeps `<input type=number>` native numeric
-   keypad on mobile; pair with onWheel blur to stop scroll-to-increment. */
+/* Numeric inputs: hide spinner arrows while retaining mobile numeric keypad */
 input[type="number"].no-spin::-webkit-outer-spin-button,
 input[type="number"].no-spin::-webkit-inner-spin-button {
   -webkit-appearance: none;
@@ -235,7 +253,7 @@ input[type="number"].no-spin {
   appearance: textfield;
 }
 
-/* Overlay scrims (position relative parent required) */
+/* Overlay scrims */
 .scrim-hero {
   position: absolute;
   inset: 0;
@@ -250,24 +268,15 @@ input[type="number"].no-spin {
   background: var(--gradient-cover-scrim);
 }
 
-/* Gradient headline text (landing headline only) */
-.text-gradient-blue {
-  background: var(--gradient-text-blue);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
-
-/* Custom checkbox for todo/packing/itinerary (keeps native input + onChange) */
+/* Custom checkbox for todo/packing/itinerary (preserves native input semantics) */
 .trip-check {
   appearance: none;
   -webkit-appearance: none;
   position: relative;
   flex-shrink: 0;
-  width: 1rem;
-  height: 1rem;
-  border: 1.5px solid var(--color-border-input);
+  width: 1.0625rem;
+  height: 1.0625rem;
+  border: 1.5px solid var(--color-border-tertiary);
   border-radius: 0.25rem;
   background: var(--color-checkbox-bg);
   cursor: pointer;
@@ -278,18 +287,22 @@ input[type="number"].no-spin {
     box-shadow 0.15s ease;
 }
 
+.trip-check:hover {
+  border-color: var(--color-primary-blue-light);
+}
+
 .trip-check:checked {
   background-color: var(--color-primary-blue);
-  border-color: transparent;
+  border-color: var(--color-primary-blue);
 }
 
 .trip-check::after {
   content: "";
   position: absolute;
-  top: 0.0625rem;
-  left: 0.3125rem;
-  width: 0.25rem;
-  height: 0.5rem;
+  top: 0.08rem;
+  left: 0.32rem;
+  width: 0.28rem;
+  height: 0.54rem;
   border: solid var(--color-white);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg) scale(0.5);

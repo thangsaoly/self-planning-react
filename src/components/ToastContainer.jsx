@@ -3,69 +3,72 @@ export default function ToastContainer({ toasts, removeToast }) {
         switch (type) {
             case "success":
                 return {
-                    border: "border-l-emerald-500",
-                    iconColor: "text-emerald-400",
-                    progressBg: "bg-emerald-500",
-                    iconClass: "fi fi-rr-check-circle"
+                    iconBg: "bg-emerald-500/15 text-emerald-400",
+                    progressBg: "bg-emerald-500/80",
+                    iconClass: "fi fi-rr-check-circle",
+                    label: "Saved",
                 };
             case "error":
                 return {
-                    border: "border-l-rose-500",
-                    iconColor: "text-rose-400",
-                    progressBg: "bg-rose-500",
-                    iconClass: "fi fi-rr-cross-circle"
+                    iconBg: "bg-rose-500/15 text-rose-400",
+                    progressBg: "bg-rose-500/80",
+                    iconClass: "fi fi-rr-cross-circle",
+                    label: "Error",
                 };
             case "warning":
                 return {
-                    border: "border-l-amber-500",
-                    iconColor: "text-amber-400",
-                    progressBg: "bg-amber-500",
-                    iconClass: "fi fi-rr-triangle-warning"
+                    iconBg: "bg-amber-500/15 text-amber-400",
+                    progressBg: "bg-amber-500/80",
+                    iconClass: "fi fi-rr-triangle-warning",
+                    label: "Notice",
                 };
             case "info":
             default:
                 return {
-                    border: "border-l-sky-500",
-                    iconColor: "text-sky-400",
-                    progressBg: "bg-sky-500",
-                    iconClass: "fi fi-rr-info"
+                    iconBg: "bg-sky-500/15 text-sky-400",
+                    progressBg: "bg-sky-500/80",
+                    iconClass: "fi fi-rr-info",
+                    label: "Info",
                 };
         }
     };
 
+    if (!toasts.length) return null;
+
     return (
-        <div className="fixed bottom-6 right-6 z-[9999] flex flex-col gap-3 pointer-events-none max-w-sm w-full">
+        <div
+            aria-live="polite"
+            className="fixed top-20 right-4 sm:right-6 z-[9999] flex flex-col gap-2.5 pointer-events-none max-w-sm w-[calc(100vw-2rem)]"
+        >
             {toasts.map((toast) => {
                 const styles = getTypeStyles(toast.type);
                 return (
                     <div
                         key={toast.id}
-                        className={`relative overflow-hidden bg-neutral-900/95 border border-neutral-800 border-l-[6px] ${styles.border} text-white shadow-2xl backdrop-blur-md rounded-xl animate-slide-up pointer-events-auto flex flex-col min-w-[280px] w-full transition-all duration-300`}
+                        role="status"
+                        className="relative overflow-hidden rounded-xl border border-(--color-border-primary) bg-(--color-bg-card)/95 text-(--color-text-primary) shadow-(--shadow-lg) backdrop-blur-md animate-fade-in pointer-events-auto"
                     >
-                        <div className="flex items-start justify-between p-4 gap-3">
-                            <div className="flex items-start gap-3">
-                                <span className={`text-xl ${styles.iconColor} mt-0.5`}>
-                                    <i className={`${styles.iconClass} flex items-center justify-center`} />
+                        <div className="flex items-start justify-between gap-3 p-3.5">
+                            <div className="flex items-start gap-3 min-w-0">
+                                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-sm ${styles.iconBg}`}>
+                                    <i className={`${styles.iconClass} flex items-center justify-center`} aria-hidden="true" />
                                 </span>
-                                <div className="flex flex-col gap-0.5">
-                                    <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                                        {toast.type}
-                                    </span>
-                                    <p className="text-sm font-medium text-neutral-100">
+                                <div className="flex flex-col gap-0.5 min-w-0 pt-0.5">
+                                    <p className="text-sm font-medium leading-snug text-(--color-text-primary)">
                                         {toast.message}
                                     </p>
                                 </div>
                             </div>
                             <button
+                                type="button"
                                 onClick={() => removeToast(toast.id)}
-                                className="text-neutral-400 hover:text-white transition-colors cursor-pointer p-0.5 hover:bg-white/5 rounded"
-                                aria-label="Close toast"
+                                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-(--color-text-muted) transition-colors hover:bg-(--color-white-alpha-10) hover:text-(--color-text-primary) cursor-pointer"
+                                aria-label="Dismiss notification"
                             >
-                                <i className="fi fi-rr-cross-small text-lg flex items-center justify-center" />
+                                <i className="fi fi-rr-cross-small text-base flex items-center justify-center" aria-hidden="true" />
                             </button>
                         </div>
-                        {/* Custom Animated Progress Bar */}
-                        <div className="w-full h-1 bg-white/5 absolute bottom-0 left-0">
+                        <div className="h-0.5 w-full bg-white/5">
                             <div className={`h-full ${styles.progressBg} animate-progress-bar`} />
                         </div>
                     </div>

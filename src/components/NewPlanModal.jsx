@@ -1,38 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "../context/ToastContext";
-
-const travelTypeOptions = [
-    { value: "Citytrip", label: "Citytrip" },
-    { value: "Roadtrip", label: "Roadtrip" },
-    { value: "Beach", label: "Beach" },
-    { value: "Festival", label: "Festival" },
-    { value: "Camping", label: "Camping" },
-    { value: "Hiking", label: "Hiking" },
-];
-
-const travelStatusOptions = [
-    { value: "visiting", label: "Visiting" },
-    { value: "upcoming", label: "Upcoming" },
-    { value: "visited", label: "Visited" },
-];
-
-const travelTypeEmojis = {
-    Citytrip: "🏙",
-    Roadtrip: "🏕",
-    Beach: "🏖",
-    Festival: "🎉",
-    Camping: "⛺",
-    Hiking: "🥾",
-};
-
-const defaultHeroImages = {
-    Citytrip: "https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?w=1280&q=80",
-    Roadtrip: "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=1280&q=80",
-    Beach: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1280&q=80",
-    Festival: "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=1280&q=80",
-    Camping: "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=1280&q=80",
-    Hiking: "https://images.unsplash.com/photo-1551632811-561732d1e306?w=1280&q=80",
-};
+import {
+    TRAVEL_TYPE_OPTIONS,
+    TRAVEL_STATUS_OPTIONS,
+    FALLBACK_TRIP_IMAGE,
+    getTravelTypeMeta,
+} from "../utils/travelTypes";
 
 export default function NewPlanModal({ isOpen, onClose, onSubmit, targetSection }) {
     const { addToast } = useToast();
@@ -42,7 +15,7 @@ export default function NewPlanModal({ isOpen, onClose, onSubmit, targetSection 
         heroImageUrl: "",
         startDate: "",
         endDate: "",
-        travelStatus: targetSection || "visiting",
+        travelStatus: targetSection || "upcoming",
         travelType: "",
     });
 
@@ -55,33 +28,71 @@ export default function NewPlanModal({ isOpen, onClose, onSubmit, targetSection 
 
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    useEffect(() => {
+        if (isOpen) {
+            setFormData((prev) => ({
+                ...prev,
+                travelStatus: targetSection || "upcoming",
+            }));
+        }
+    }, [isOpen, targetSection]);
+
+    useEffect(() => {
+        if (!isOpen) return undefined;
+        const onKeyDown = (e) => {
+            if (e.key === "Escape") {
+                onClose();
+                setStep(1);
+            }
+        };
+        document.addEventListener("keydown", onKeyDown);
+        return () => document.removeEventListener("keydown", onKeyDown);
+    }, [isOpen, onClose]);
+
     const handleInputChange = (e) => {
         const { name, value } = e.target;
         setFormData((prev) => ({ ...prev, [name]: value }));
     };
 
     const handleActivityChange = (dayIndex, activityIndex, value) => {
-        setDays((prev) => {
-            const newDays = [...prev];
-            newDays[dayIndex].activities[activityIndex].title = value;
-            return newDays;
-        });
+        setDays((prev) =>
+            prev.map((day, dIdx) =>
+                dIdx !== dayIndex
+                    ? day
+                    : {
+                          ...day,
+                          activities: day.activities.map((act, aIdx) =>
+                              aIdx === activityIndex ? { ...act, title: value } : act
+                          ),
+                      }
+            )
+        );
     };
 
     const addActivity = (dayIndex) => {
-        setDays((prev) => {
-            const newDays = [...prev];
-            newDays[dayIndex].activities.push({ title: "", isDone: false });
-            return newDays;
-        });
+        setDays((prev) =>
+            prev.map((day, dIdx) =>
+                dIdx !== dayIndex
+                    ? day
+                    : {
+                          ...day,
+                          activities: [...day.activities, { title: "", isDone: false }],
+                      }
+            )
+        );
     };
 
     const removeActivity = (dayIndex, activityIndex) => {
-        setDays((prev) => {
-            const newDays = [...prev];
-            newDays[dayIndex].activities.splice(activityIndex, 1);
-            return newDays;
-        });
+        setDays((prev) =>
+            prev.map((day, dIdx) =>
+                dIdx !== dayIndex
+                    ? day
+                    : {
+                          ...day,
+                          activities: day.activities.filter((_, aIdx) => aIdx !== activityIndex),
+                      }
+            )
+        );
     };
 
     const addDay = () => {
@@ -96,58 +107,50 @@ export default function NewPlanModal({ isOpen, onClose, onSubmit, targetSection 
 
     const removeDay = (dayIndex) => {
         if (days.length <= 1) return;
-        setDays((prev) => {
-            const newDays = prev.filter((_, i) => i !== dayIndex);
-            return newDays.map((day, i) => ({ ...day, day: i + 1 }));
-        });
+        setDays((prev) =>
+            prev
+                .filter((_, i) => i !== dayIndex)
+                .map((day, i) => ({ ...day, day: i + 1 }))
+        );
     };
 
     const handleNext = () => {
         if (step === 1 && !formData.title.trim()) {
-            addToast("Please enter a destination name", "error");
+            addToast("Enter a destination name to continue", "error");
             return;
         }
         if (step === 2 && !formData.travelType) {
-            addToast("Please select a travel type", "error");
+            addToast("Select a travel type to continue", "error");
             return;
         }
-        setStep(step + 1);
+        setStep((prev) => prev + 1);
     };
 
-    const handleBack = () => setStep(step - 1);
+    const handleBack = () => setStep((prev) => prev - 1);
 
     const handleSubmit = (e) => {
         e.preventDefault();
-
         setIsSubmitting(true);
 
-        const travelDate =
-            formData.startDate && formData.endDate
-                ? `${formatDate(formData.startDate)} - ${formatDate(formData.endDate)}`
-                : "TBD";
-
-        const newPlan = {
-            id: crypto.randomUUID(),
-            title: formData.title,
-            heroImageUrl: formData.heroImageUrl || defaultHeroImages[formData.travelType],
-            meta: {
-                travelDate,
-                travelStatus: formData.travelStatus,
-                travelType: formData.travelType,
-            },
-            itinerary: days.filter((day) => day.activities.some((a) => a.title.trim())),
-        };
+        const defaultImage = getTravelTypeMeta(formData.travelType).defaultImage;
+        const cleanedItinerary = days
+            .map((day) => ({
+                ...day,
+                activities: day.activities.filter((a) => a.title.trim()),
+            }))
+            .filter((day) => day.activities.length > 0);
 
         const cardData = {
-            id: newPlan.id,
-            name: formData.title,
-            emoji: travelTypeEmojis[formData.travelType] || "✈️",
+            id: crypto.randomUUID(),
+            name: formData.title.trim(),
             type: formData.travelType,
             typeClass: formData.travelType,
-            image: formData.heroImageUrl || defaultHeroImages[formData.travelType],
+            image: formData.heroImageUrl.trim() || defaultImage,
+            startDate: formData.startDate || "",
+            endDate: formData.endDate || "",
             todos: [],
             packing: [],
-            itinerary: newPlan.itinerary
+            itinerary: cleanedItinerary,
         };
 
         onSubmit(cardData, formData.travelStatus);
@@ -157,18 +160,13 @@ export default function NewPlanModal({ isOpen, onClose, onSubmit, targetSection 
             heroImageUrl: "",
             startDate: "",
             endDate: "",
-            travelStatus: targetSection || "visiting",
+            travelStatus: targetSection || "upcoming",
             travelType: "",
         });
         setDays([{ day: 1, activities: [{ title: "", isDone: false }] }]);
         setStep(1);
         setIsSubmitting(false);
         onClose();
-    };
-
-    const formatDate = (dateString) => {
-        const date = new Date(dateString);
-        return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
     };
 
     if (!isOpen) return null;
@@ -182,9 +180,20 @@ export default function NewPlanModal({ isOpen, onClose, onSubmit, targetSection 
         return themes[index % 3];
     };
 
+    const previewImage =
+        formData.heroImageUrl.trim() ||
+        (formData.travelType && getTravelTypeMeta(formData.travelType).defaultImage) ||
+        FALLBACK_TRIP_IMAGE;
+
+    const inputClass =
+        "w-full rounded-lg border border-(--color-input-border) bg-(--color-input-bg) px-3.5 py-2.5 text-sm text-(--color-text-primary) placeholder:text-(--color-input-placeholder) outline-none transition-colors focus:border-(--color-primary-blue-light)";
+
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm transition-all"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="new-plan-title"
+            className="fixed inset-0 z-[160] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-backdrop-in"
             onClick={(e) => {
                 if (e.target === e.currentTarget) {
                     onClose();
@@ -192,78 +201,108 @@ export default function NewPlanModal({ isOpen, onClose, onSubmit, targetSection 
                 }
             }}
         >
-            <div className="relative w-full max-w-3xl max-h-[90vh] bg-(--color-bg-primary) overflow-y-auto rounded-xl shadow-2xl animate-slide-up flex flex-col">
+            <div className="relative flex w-full max-w-3xl max-h-[90vh] flex-col overflow-hidden rounded-2xl border border-(--color-border-primary) bg-(--color-bg-secondary) shadow-(--shadow-lg) animate-scale-up">
                 <button
-                    onClick={() => { onClose(); setStep(1); }}
-                    className="absolute top-4 right-4 z-50 px-2 py-1 bg-(--color-bg-secondary) hover:bg-red-500 hover:text-white rounded-lg transition-colors flex items-center justify-center"
+                    type="button"
+                    onClick={() => {
+                        onClose();
+                        setStep(1);
+                    }}
+                    aria-label="Close new trip dialog"
+                    className="absolute top-4 right-4 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-sm transition-colors hover:bg-black/75 cursor-pointer"
                 >
-                    <i className="fi fi-rr-cross text-sm" />
+                    <i className="fi fi-rr-cross-small text-lg" aria-hidden="true" />
                 </button>
 
-                <div className="w-full h-45 overflow-hidden relative rounded-t-xl shrink-0">
+                {/* Cover Header */}
+                <div className="relative h-48 w-full shrink-0 overflow-hidden">
                     <img
-                        src={
-                            formData.heroImageUrl ||
-                            (formData.travelType && defaultHeroImages[formData.travelType]) ||
-                            "https://www.cathaypacific.com/content/dam/focal-point/cx/inspiration/2025/11/Dining_Cowichan_Valley_the_undiscovered_gem_of_Canada%E2%80%99s_west_coast-RobWilson_BlueGrouse_01-Credit-Cowichan_Valley-HERO.renditionimage.1700.850.jpg"
-                        }
-                        alt="Hero"
-                        className="w-full h-full object-cover"
+                        src={previewImage}
+                        alt="Trip cover preview"
+                        onError={(e) => {
+                            e.currentTarget.src = FALLBACK_TRIP_IMAGE;
+                        }}
+                        className="h-full w-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-linear-to-t from-(--color-bg-primary) to-transparent" />
-                    
-                    <div className="absolute bottom-4 left-6 right-6">
-                        <div className="flex justify-between items-end">
-                            <h2 className="text-3xl font-bold text-(--color-text-primary)">
-                                {step === 1 ? "Where to?" : step === 2 ? "Trip Details" : "Plan Itinerary"}
+                    <div className="scrim-hero" />
+                    <div className="absolute inset-x-6 bottom-4 flex items-end justify-between gap-4">
+                        <div>
+                            <h2 id="new-plan-title" className="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-white">
+                                {step === 1 ? "Where are you heading?" : step === 2 ? "Trip details" : "Draft itinerary"}
                             </h2>
-                            <div className="flex gap-2">
-                                <div className={`w-12 h-1.5 rounded-full ${step >= 1 ? "bg-(--color-primary-blue)" : "bg-white/20"}`} />
-                                <div className={`w-12 h-1.5 rounded-full ${step >= 2 ? "bg-(--color-primary-blue)" : "bg-white/20"}`} />
-                                <div className={`w-12 h-1.5 rounded-full ${step >= 3 ? "bg-(--color-primary-blue)" : "bg-white/20"}`} />
-                            </div>
+                            <p className="mt-0.5 text-xs text-white/75 tabular-nums">Step {step} of 3</p>
+                        </div>
+                        <div className="flex gap-1.5" aria-hidden="true">
+                            {[1, 2, 3].map((s) => (
+                                <span
+                                    key={s}
+                                    className={`h-1.5 w-10 rounded-full transition-colors duration-300 ${
+                                        step >= s ? "bg-(--color-primary-blue-light)" : "bg-white/25"
+                                    }`}
+                                />
+                            ))}
                         </div>
                     </div>
                 </div>
 
-                <form onSubmit={step === 3 ? handleSubmit : (e) => { e.preventDefault(); handleNext(); }} className="flex-1 p-6 overflow-y-auto flex flex-col gap-6">
+                <form
+                    onSubmit={
+                        step === 3
+                            ? handleSubmit
+                            : (e) => {
+                                  e.preventDefault();
+                                  handleNext();
+                              }
+                    }
+                    className="flex flex-1 min-h-[340px] flex-col gap-6 overflow-y-auto p-6 sm:p-7"
+                >
                     {step === 1 && (
-                        <div className="flex flex-col gap-6 animate-fade-in">
-                            <div className="flex flex-col gap-2">
-                                <label className="text-sm font-medium text-(--color-text-secondary)">Destination Name</label>
+                        <div key="step-1" className="flex flex-col gap-6 animate-tab-in">
+                            <div className="flex flex-col gap-1.5">
+                                <label htmlFor="new-trip-title" className="text-xs font-medium text-(--color-text-secondary)">
+                                    Destination name
+                                </label>
                                 <input
+                                    id="new-trip-title"
                                     type="text"
                                     name="title"
                                     value={formData.title}
                                     onChange={handleInputChange}
-                                    placeholder="e.g. Paris, Tokyo, Bali"
-                                    className="text-2xl font-medium bg-(--color-bg-secondary) border border-(--color-border-primary) rounded-lg px-4 py-3 outline-none text-(--color-text-primary) placeholder:text-(--color-text-muted) focus:border-(--color-primary-blue) transition-colors"
+                                    placeholder="e.g. Siem Reap, Kyoto, Lisbon"
+                                    className="w-full rounded-xl border border-(--color-input-border) bg-(--color-input-bg) px-4 py-3 text-lg font-medium text-(--color-text-primary) placeholder:text-(--color-input-placeholder) outline-none transition-colors focus:border-(--color-primary-blue-light)"
                                     autoFocus
                                 />
                             </div>
 
-                            <div className="flex flex-col gap-2">
-                                <label className="text-sm font-medium text-(--color-text-secondary)">Travel Dates (Optional)</label>
-                                <div className="flex items-center gap-4">
-                                    <div className="flex-1 bg-(--color-bg-secondary) border border-(--color-border-primary) rounded-lg px-4 py-2 flex items-center gap-3">
-                                        <i className="fi fi-rr-calendar text-(--color-text-muted)" />
+                            <div className="flex flex-col gap-1.5">
+                                <span className="text-xs font-medium text-(--color-text-secondary)">
+                                    Travel dates (optional)
+                                </span>
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <div className="flex flex-col gap-1">
+                                        <label htmlFor="new-trip-start" className="text-[11px] text-(--color-text-muted)">
+                                            Start date
+                                        </label>
                                         <input
+                                            id="new-trip-start"
                                             type="date"
                                             name="startDate"
                                             value={formData.startDate}
                                             onChange={handleInputChange}
-                                            className="bg-transparent border-none outline-none text-(--color-text-primary) w-full"
+                                            className={inputClass}
                                         />
                                     </div>
-                                    <span className="text-(--color-text-muted)">to</span>
-                                    <div className="flex-1 bg-(--color-bg-secondary) border border-(--color-border-primary) rounded-lg px-4 py-2 flex items-center gap-3">
-                                        <i className="fi fi-rr-calendar text-(--color-text-muted)" />
+                                    <div className="flex flex-col gap-1">
+                                        <label htmlFor="new-trip-end" className="text-[11px] text-(--color-text-muted)">
+                                            End date
+                                        </label>
                                         <input
+                                            id="new-trip-end"
                                             type="date"
                                             name="endDate"
                                             value={formData.endDate}
                                             onChange={handleInputChange}
-                                            className="bg-transparent border-none outline-none text-(--color-text-primary) w-full"
+                                            className={inputClass}
                                         />
                                     </div>
                                 </div>
@@ -272,120 +311,164 @@ export default function NewPlanModal({ isOpen, onClose, onSubmit, targetSection 
                     )}
 
                     {step === 2 && (
-                        <div className="flex flex-col gap-6 animate-fade-in">
-                            <div className="grid grid-cols-2 gap-6">
-                                <div className="flex flex-col gap-2">
-                                    <label className="text-sm font-medium text-(--color-text-secondary)">Travel Status</label>
+                        <div key="step-2" className="flex flex-col gap-6 animate-tab-in">
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div className="flex flex-col gap-1.5">
+                                    <label htmlFor="new-trip-status" className="text-xs font-medium text-(--color-text-secondary)">
+                                        Trip stage
+                                    </label>
                                     <select
+                                        id="new-trip-status"
                                         name="travelStatus"
                                         value={formData.travelStatus}
                                         onChange={handleInputChange}
-                                        className="w-full bg-(--color-bg-secondary) border border-(--color-border-primary) rounded-lg px-4 py-3 outline-none text-(--color-text-primary) focus:border-(--color-primary-blue) transition-colors"
+                                        className={inputClass}
                                     >
-                                        {travelStatusOptions.map((opt) => (
-                                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                        {TRAVEL_STATUS_OPTIONS.map((opt) => (
+                                            <option key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </option>
                                         ))}
                                     </select>
                                 </div>
-                                <div className="flex flex-col gap-2">
-                                    <label className="text-sm font-medium text-(--color-text-secondary)">Travel Type</label>
+
+                                <div className="flex flex-col gap-1.5">
+                                    <label htmlFor="new-trip-type" className="text-xs font-medium text-(--color-text-secondary)">
+                                        Trip type
+                                    </label>
                                     <select
+                                        id="new-trip-type"
                                         name="travelType"
                                         value={formData.travelType}
                                         onChange={handleInputChange}
-                                        className="w-full bg-(--color-bg-secondary) border border-(--color-border-primary) rounded-lg px-4 py-3 outline-none text-(--color-text-primary) focus:border-(--color-primary-blue) transition-colors"
+                                        className={inputClass}
                                     >
-                                        <option value="" disabled>Select type</option>
-                                        {travelTypeOptions.map((opt) => (
-                                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                        <option value="" disabled>
+                                            Choose a type
+                                        </option>
+                                        {TRAVEL_TYPE_OPTIONS.map((opt) => (
+                                            <option key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </option>
                                         ))}
                                     </select>
                                 </div>
                             </div>
 
-                            <div className="flex flex-col gap-2">
-                                <label className="text-sm font-medium text-(--color-text-secondary)">Custom Image URL (Optional)</label>
-                                <div className="flex items-center gap-3 bg-(--color-bg-secondary) border border-(--color-border-primary) rounded-lg px-4 py-3 focus-within:border-(--color-primary-blue) transition-colors">
-                                    <i className="fi fi-rr-picture text-(--color-text-muted)" />
-                                    <input
-                                        type="url"
-                                        name="heroImageUrl"
-                                        value={formData.heroImageUrl}
-                                        onChange={handleInputChange}
-                                        placeholder="Leave empty to use a default image based on travel type"
-                                        className="flex-1 bg-transparent border-none outline-none text-(--color-text-primary) placeholder:text-(--color-text-muted)"
-                                    />
-                                </div>
+                            <div className="flex flex-col gap-1.5">
+                                <label htmlFor="new-trip-image" className="text-xs font-medium text-(--color-text-secondary)">
+                                    Cover image URL (optional)
+                                </label>
+                                <input
+                                    id="new-trip-image"
+                                    type="url"
+                                    name="heroImageUrl"
+                                    value={formData.heroImageUrl}
+                                    onChange={handleInputChange}
+                                    placeholder="Leave blank to use a default photo for this trip type"
+                                    className={inputClass}
+                                />
                             </div>
-                            
-                            {/* Image Grid Suggestion */}
-                            {formData.travelType && !formData.heroImageUrl && (
-                                <div className="text-xs text-(--color-text-muted)">
-                                    Using default image for {formData.travelType}.
-                                </div>
-                            )}
                         </div>
                     )}
 
                     {step === 3 && (
-                        <div className="flex flex-col gap-4 animate-fade-in flex-1">
-                            <p className="text-sm text-(--color-text-secondary)">Let's build a rough itinerary. You can always edit this later.</p>
-                            <div className="flex gap-4 overflow-x-auto pb-4 pt-2">
+                        <div key="step-3" className="flex flex-1 flex-col gap-3 animate-tab-in">
+                            <p className="text-sm text-(--color-text-secondary)">
+                                Sketch a few day-by-day stops now, or skip and fill them in later.
+                            </p>
+                            <div className="flex gap-3.5 overflow-x-auto pb-2 pt-1">
                                 {days.map((day, dayIndex) => (
-                                    <div key={dayIndex} className={`shrink-0 w-60 rounded-xl p-4 shadow-sm border border-white/10 ${getDayCardClass(dayIndex)}`}>
-                                        <div className="flex justify-between items-center mb-4">
-                                            <span className="inline-block px-3 py-1 rounded-md bg-white/20 text-sm font-medium">
+                                    <div
+                                        key={dayIndex}
+                                        className={`shrink-0 w-56 rounded-xl border border-(--color-border-secondary) p-3.5 ${getDayCardClass(dayIndex)}`}
+                                    >
+                                        <div className="mb-3 flex items-center justify-between">
+                                            <span className="rounded-md bg-white/12 px-2.5 py-0.5 text-xs font-semibold text-(--color-text-primary)">
                                                 Day {day.day}
                                             </span>
                                             {days.length > 1 && (
-                                                <button type="button" onClick={() => removeDay(dayIndex)} className="text-white/60 hover:text-red-400 p-1 rounded hover:bg-white/10 transition-colors">
-                                                    <i className="fi fi-rr-trash flex items-center" />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeDay(dayIndex)}
+                                                    aria-label={`Remove day ${day.day}`}
+                                                    className="rounded-md p-1 text-(--color-text-muted) hover:bg-white/10 hover:text-rose-300 transition-colors cursor-pointer"
+                                                >
+                                                    <i className="fi fi-rr-trash flex items-center text-xs" aria-hidden="true" />
                                                 </button>
                                             )}
                                         </div>
 
                                         <div className="flex flex-col gap-2">
                                             {day.activities.map((activity, actIndex) => (
-                                                <div key={actIndex} className="bg-white/10 rounded-lg p-2.5 flex items-center gap-2 group">
+                                                <div
+                                                    key={actIndex}
+                                                    className="group flex items-center gap-1.5 rounded-lg bg-black/25 px-2.5 py-2"
+                                                >
                                                     <input
                                                         type="text"
                                                         value={activity.title}
-                                                        onChange={(e) => handleActivityChange(dayIndex, actIndex, e.target.value)}
-                                                        placeholder="Add activity..."
-                                                        className="bg-transparent border-none outline-none flex-1 text-sm text-(--color-text-primary) placeholder:text-white/40"
+                                                        onChange={(e) =>
+                                                            handleActivityChange(dayIndex, actIndex, e.target.value)
+                                                        }
+                                                        placeholder="Add activity…"
+                                                        className="flex-1 bg-transparent border-none outline-none text-xs text-(--color-text-primary) placeholder:text-(--color-text-muted)"
                                                     />
                                                     {day.activities.length > 1 && (
-                                                        <button type="button" onClick={() => removeActivity(dayIndex, actIndex)} className="text-white/40 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                            <i className="fi fi-rr-cross-small flex items-center text-lg" />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => removeActivity(dayIndex, actIndex)}
+                                                            aria-label="Remove activity"
+                                                            className="text-(--color-text-muted) hover:text-rose-300 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+                                                        >
+                                                            <i className="fi fi-rr-cross-small flex items-center text-sm" aria-hidden="true" />
                                                         </button>
                                                     )}
                                                 </div>
                                             ))}
-                                            <button type="button" onClick={() => addActivity(dayIndex)} className="w-full py-2 text-sm text-white/70 hover:text-white border border-dashed border-white/30 rounded-lg hover:border-white/50 hover:bg-white/5 transition-colors flex justify-center items-center gap-2">
-                                                <i className="fi fi-rr-plus flex items-center" /> Activity
+                                            <button
+                                                type="button"
+                                                onClick={() => addActivity(dayIndex)}
+                                                className="w-full rounded-lg border border-dashed border-white/20 py-1.5 text-xs font-medium text-(--color-text-secondary) hover:border-white/40 hover:bg-white/5 hover:text-(--color-text-primary) transition-colors cursor-pointer"
+                                            >
+                                                + Activity
                                             </button>
                                         </div>
                                     </div>
                                 ))}
 
-                                <div onClick={addDay} className="shrink-0 w-60 rounded-xl border-2 border-dashed border-(--color-border-primary) flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-(--color-bg-secondary) hover:border-(--color-primary-blue) transition-colors text-(--color-text-muted) hover:text-(--color-primary-blue)">
-                                    <i className="fi fi-rr-plus text-2xl flex items-center" />
-                                    <span className="font-medium">Add Day</span>
-                                </div>
+                                <button
+                                    type="button"
+                                    onClick={addDay}
+                                    className="shrink-0 w-44 min-h-[180px] rounded-xl border border-dashed border-(--color-new-plan-dashed) flex flex-col items-center justify-center gap-2 text-(--color-text-muted) transition-colors hover:border-(--color-primary-blue-light) hover:bg-(--color-bg-card) hover:text-(--color-text-primary) cursor-pointer"
+                                >
+                                    <i className="fi fi-rr-plus flex items-center text-base" aria-hidden="true" />
+                                    <span className="text-xs font-medium">Add day</span>
+                                </button>
                             </div>
                         </div>
                     )}
 
-                    <div className="flex justify-between items-center mt-auto pt-4 border-t border-(--color-border-secondary)">
+                    <div className="mt-auto flex items-center justify-between border-t border-(--color-border-secondary) pt-4">
                         {step > 1 ? (
-                            <button type="button" onClick={handleBack} className="px-6 py-2.5 text-(--color-text-secondary) hover:text-(--color-text-primary) hover:bg-(--color-bg-secondary) rounded-lg font-medium transition-colors">
+                            <button
+                                type="button"
+                                onClick={handleBack}
+                                className="rounded-lg border border-(--color-border-primary) px-4 py-2 text-sm font-medium text-(--color-text-secondary) hover:bg-(--color-bg-card) hover:text-(--color-text-primary) transition-colors cursor-pointer"
+                            >
                                 Back
                             </button>
-                        ) : <div />}
-                        
-                        <button type="submit" disabled={isSubmitting} className="px-8 py-2.5 bg-(--color-primary-blue) hover:bg-(--color-primary-blue-light) text-white font-medium rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2">
-                            {step < 3 ? "Next" : (isSubmitting ? "Creating..." : "Create Plan")}
-                            {step < 3 && <i className="fi fi-rr-arrow-small-right flex items-center" />}
+                        ) : (
+                            <div />
+                        )}
+
+                        <button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className="inline-flex items-center gap-2 rounded-lg bg-(--color-primary-blue) px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-(--color-primary-blue-hover) disabled:opacity-50 cursor-pointer"
+                        >
+                            {step < 3 ? "Continue" : isSubmitting ? "Creating…" : "Create trip"}
+                            {step < 3 && <i className="fi fi-rr-arrow-right flex items-center text-xs" aria-hidden="true" />}
                         </button>
                     </div>
                 </form>

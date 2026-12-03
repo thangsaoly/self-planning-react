@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import BrandLogo from "./BrandLogo";
 
 export default function NavBar({ onLoginClick, onSignupClick, isOnline = true, pendingCount = 0 }) {
     const { pathname } = useLocation();
     const { user } = useAuth();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-    // Auto-close mobile menu whenever the route changes
     useEffect(() => {
         setIsMobileMenuOpen(false);
     }, [pathname]);
@@ -15,189 +15,201 @@ export default function NavBar({ onLoginClick, onSignupClick, isOnline = true, p
     const isHome = pathname === "/";
     const isAbout = pathname.startsWith("/about");
     const isDashboard = pathname.startsWith("/dashboard");
+    const isProfile = pathname.startsWith("/profile");
 
     const showProfile = !!user;
-    const userName = user?.name || user?.fullname || "User";
+    const userName = user?.name || user?.fullname || "Traveler";
+    const userInitials = userName
+        .split(/\s+/)
+        .map((part) => part[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase();
 
-    const baseLinkClasses =
-        "text-(--color-text-primary) no-underline hover:bg-(--color-white-alpha-10) rounded-md px-3 py-1.5 text-sm font-medium transition-all whitespace-nowrap";
+    const getDesktopLinkClass = (isActive) =>
+        `no-underline rounded-lg px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
+            isActive
+                ? "text-(--color-text-primary) bg-(--color-white-alpha-10)"
+                : "text-(--color-text-secondary) hover:text-(--color-text-primary) hover:bg-(--color-white-alpha-10)"
+        }`;
 
-    const mobileLinkClasses =
-        "text-(--color-text-primary) no-underline hover:bg-(--color-white-alpha-10) rounded-lg px-3 py-2 text-sm font-medium transition-all w-full flex items-center";
-
-    const getLinkClass = (isActive, isMobile = false) => {
-        const base = isMobile ? mobileLinkClasses : baseLinkClasses;
-        return `${base} ${isActive ? "text-(--color-primary-blue) font-semibold bg-(--color-white-alpha-10)" : ""}`;
-    };
+    const getMobileLinkClass = (isActive) =>
+        `no-underline rounded-lg px-3 py-2.5 text-sm font-medium transition-colors w-full flex items-center ${
+            isActive
+                ? "text-(--color-text-primary) bg-(--color-white-alpha-10)"
+                : "text-(--color-text-secondary) hover:text-(--color-text-primary) hover:bg-(--color-white-alpha-10)"
+        }`;
 
     return (
-        <>
-            <header className="fixed top-3 sm:top-5 left-1/2 -translate-x-1/2 w-[95%] max-w-6xl z-100 transition-all duration-300">
-                <nav className="bg-(--color-bg-overlay) rounded-xl px-3 sm:px-5 py-2 sm:py-2.5 shadow-(--shadow-sm) backdrop-blur-md border border-white/10">
-                    {/* Top Row: Logo, desktop nav, desktop actions, and mobile hamburger */}
-                    <div className="flex items-center justify-between w-full">
-                        {/* Logo */}
-                        <div className="flex items-center shrink-0">
-                            <Link to="/" className="flex items-center" onClick={() => setIsMobileMenuOpen(false)}>
-                                <img
-                                    src="/img/Self-Planning-Logo.png"
-                                    alt="Self-Planning Logo"
-                                    className="h-8 sm:h-10 md:h-11 w-auto object-contain"
-                                />
-                            </Link>
-                        </div>
+        <header className="sticky top-0 z-40 w-full border-b border-(--color-border-secondary) bg-(--color-bg-overlay) backdrop-blur-md">
+            <nav aria-label="Primary" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+                <div className="flex h-16 items-center justify-between gap-4">
+                    {/* Brand */}
+                    <Link
+                        to="/"
+                        className="shrink-0 no-underline rounded-lg focus-visible:outline-offset-4"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                        <BrandLogo />
+                    </Link>
 
-                        {/* Desktop Navigation Links */}
-                        <div className="hidden lg:flex items-center gap-2 xl:gap-4 mx-auto">
-                            <Link to="/" className={getLinkClass(isHome)}>
-                                Home
+                    {/* Desktop Links */}
+                    <div className="hidden md:flex items-center gap-1">
+                        <Link to="/" className={getDesktopLinkClass(isHome)}>
+                            Home
+                        </Link>
+                        <a
+                            href={isHome ? "#features" : "/#features"}
+                            className={getDesktopLinkClass(false)}
+                        >
+                            Features
+                        </a>
+                        <Link to="/about" className={getDesktopLinkClass(isAbout)}>
+                            About
+                        </Link>
+                        {user && (
+                            <Link to="/dashboard" className={getDesktopLinkClass(isDashboard)}>
+                                Trips
                             </Link>
-                            <a href="/#features" className={baseLinkClasses}>
-                                Feature
-                            </a>
-                            <a href="/#Contact" className={baseLinkClasses}>
-                                Contact
-                            </a>
-                            <Link to="/about" className={getLinkClass(isAbout)}>
-                                About
-                            </Link>
-                            {user && (
-                                <Link to="/dashboard" className={getLinkClass(isDashboard)}>
-                                    Dashboard
-                                </Link>
-                            )}
-                        </div>
+                        )}
+                    </div>
 
-                        {/* Desktop Profile / Auth Section */}
-                        <div className="hidden lg:flex items-center gap-3 shrink-0">
-                            {/* Offline indicator */}
-                            {!isOnline && (
-                                <div
-                                    id="navbar-offline-badge"
-                                    className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-400 text-xs font-medium"
+                    {/* Desktop Actions */}
+                    <div className="hidden md:flex items-center gap-2.5 shrink-0">
+                        {!isOnline && (
+                            <div
+                                id="navbar-offline-badge"
+                                className="flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/12 px-2.5 py-1 text-xs font-medium text-amber-300 tabular-nums"
+                            >
+                                <i className="fi fi-rr-wifi-slash flex items-center text-[11px]" aria-hidden="true" />
+                                <span>Offline{pendingCount > 0 ? ` · ${pendingCount}` : ""}</span>
+                            </div>
+                        )}
+
+                        {showProfile ? (
+                            <Link
+                                to="/profile"
+                                className={`inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium no-underline transition-colors ${
+                                    isProfile
+                                        ? "bg-(--color-white-alpha-10) text-(--color-text-primary)"
+                                        : "text-(--color-text-secondary) hover:bg-(--color-white-alpha-10) hover:text-(--color-text-primary)"
+                                }`}
+                                aria-label={`Profile for ${userName}`}
+                            >
+                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-(--color-primary-blue) text-xs font-semibold text-white">
+                                    {userInitials}
+                                </span>
+                                <span className="max-w-[120px] truncate">{userName.split(/\s+/)[0]}</span>
+                            </Link>
+                        ) : (
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={onLoginClick}
+                                    className="rounded-lg px-3.5 py-1.5 text-sm font-medium text-(--color-text-secondary) transition-colors hover:bg-(--color-white-alpha-10) hover:text-(--color-text-primary) cursor-pointer"
                                 >
-                                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                                    <span>Offline{pendingCount > 0 ? ` (${pendingCount})` : ""}</span>
-                                </div>
-                            )}
+                                    Log in
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={onSignupClick}
+                                    className="rounded-lg bg-(--color-primary-blue) px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-(--color-primary-blue-hover) cursor-pointer"
+                                >
+                                    Sign up
+                                </button>
+                            </div>
+                        )}
+                    </div>
 
+                    {/* Mobile Controls */}
+                    <div className="flex md:hidden items-center gap-2">
+                        {!isOnline && (
+                            <span
+                                className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/12 px-2 py-0.5 text-[11px] font-medium text-amber-300"
+                                title="Offline"
+                            >
+                                <i className="fi fi-rr-wifi-slash flex items-center text-[10px]" aria-hidden="true" />
+                                Offline
+                            </span>
+                        )}
+                        <button
+                            type="button"
+                            aria-label="Toggle navigation menu"
+                            aria-expanded={isMobileMenuOpen}
+                            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+                            className="flex h-9 w-9 items-center justify-center rounded-lg text-(--color-text-primary) hover:bg-(--color-white-alpha-10) transition-colors cursor-pointer"
+                        >
+                            {isMobileMenuOpen ? (
+                                <i className="fi fi-rr-cross flex items-center text-sm" aria-hidden="true" />
+                            ) : (
+                                <i className="fi fi-rr-menu-burger flex items-center text-base" aria-hidden="true" />
+                            )}
+                        </button>
+                    </div>
+                </div>
+
+                {/* Mobile Menu */}
+                {isMobileMenuOpen && (
+                    <div className="md:hidden border-t border-(--color-border-secondary) py-3 flex flex-col gap-1 animate-fade-in">
+                        <Link to="/" className={getMobileLinkClass(isHome)} onClick={() => setIsMobileMenuOpen(false)}>
+                            Home
+                        </Link>
+                        <a
+                            href={isHome ? "#features" : "/#features"}
+                            className={getMobileLinkClass(false)}
+                            onClick={() => setIsMobileMenuOpen(false)}
+                        >
+                            Features
+                        </a>
+                        <Link to="/about" className={getMobileLinkClass(isAbout)} onClick={() => setIsMobileMenuOpen(false)}>
+                            About
+                        </Link>
+                        {user && (
+                            <Link to="/dashboard" className={getMobileLinkClass(isDashboard)} onClick={() => setIsMobileMenuOpen(false)}>
+                                Trips
+                            </Link>
+                        )}
+
+                        <div className="mt-2 border-t border-(--color-border-secondary) pt-3">
                             {showProfile ? (
                                 <Link
                                     to="/profile"
-                                    className="w-8 h-8 rounded-full bg-(--color-primary-blue) flex items-center justify-center text-white font-semibold text-xs shrink-0 hover:opacity-90 transition-opacity"
-                                    aria-label="Open profile"
-                                    title="Profile"
+                                    onClick={() => setIsMobileMenuOpen(false)}
+                                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-(--color-text-primary) no-underline hover:bg-(--color-white-alpha-10)"
                                 >
-                                    {userName.charAt(0).toUpperCase()}
+                                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-(--color-primary-blue) text-xs font-semibold text-white">
+                                        {userInitials}
+                                    </span>
+                                    <span className="truncate">{userName}</span>
                                 </Link>
                             ) : (
-                                <div className="flex items-center gap-2">
+                                <div className="grid grid-cols-2 gap-2">
                                     <button
                                         type="button"
-                                        onClick={onLoginClick}
-                                        className="bg-(--color-primary-blue) text-(--color-text-primary) text-sm font-medium py-1.5 px-3.5 rounded-lg border border-(--color-primary-blue) cursor-pointer transition-all hover:opacity-90"
+                                        onClick={() => {
+                                            setIsMobileMenuOpen(false);
+                                            onLoginClick?.();
+                                        }}
+                                        className="rounded-lg border border-(--color-border-primary) bg-transparent py-2 text-sm font-medium text-(--color-text-primary) hover:bg-(--color-white-alpha-10) cursor-pointer"
                                     >
                                         Log in
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={onSignupClick}
-                                        className="bg-transparent text-(--color-text-primary) text-sm font-medium py-1.5 px-3.5 rounded-lg border border-(--color-border-primary) hover:border-(--color-primary-blue) cursor-pointer transition-all hover:bg-(--color-white-alpha-10)"
+                                        onClick={() => {
+                                            setIsMobileMenuOpen(false);
+                                            onSignupClick?.();
+                                        }}
+                                        className="rounded-lg bg-(--color-primary-blue) py-2 text-sm font-medium text-white hover:bg-(--color-primary-blue-hover) cursor-pointer"
                                     >
                                         Sign up
                                     </button>
                                 </div>
                             )}
                         </div>
-
-                        {/* Mobile Actions: Offline badge + Hamburger button */}
-                        <div className="flex lg:hidden items-center gap-2">
-                            {!isOnline && (
-                                <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" title="Offline" />
-                            )}
-                            <button
-                                type="button"
-                                aria-label="Toggle navigation menu"
-                                onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-                                className="p-2 rounded-lg text-(--color-text-primary) hover:bg-(--color-white-alpha-10) transition-colors cursor-pointer flex items-center justify-center"
-                            >
-                                {isMobileMenuOpen ? (
-                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                    </svg>
-                                ) : (
-                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                                    </svg>
-                                )}
-                            </button>
-                        </div>
                     </div>
-
-                    {/* Mobile Dropdown Menu */}
-                    {isMobileMenuOpen && (
-                        <div className="lg:hidden mt-3 pt-3 border-t border-white/10 flex flex-col gap-1.5 animate-fade-in">
-                            <Link to="/" className={getLinkClass(isHome, true)} onClick={() => setIsMobileMenuOpen(false)}>
-                                Home
-                            </Link>
-                            <a href="/#features" className={mobileLinkClasses} onClick={() => setIsMobileMenuOpen(false)}>
-                                Feature
-                            </a>
-                            <a href="/#Contact" className={mobileLinkClasses} onClick={() => setIsMobileMenuOpen(false)}>
-                                Contact
-                            </a>
-                            <Link to="/about" className={getLinkClass(isAbout, true)} onClick={() => setIsMobileMenuOpen(false)}>
-                                About
-                            </Link>
-                            {user && (
-                                <Link to="/dashboard" className={getLinkClass(isDashboard, true)} onClick={() => setIsMobileMenuOpen(false)}>
-                                    Dashboard
-                                </Link>
-                            )}
-
-                            {/* Mobile Profile / Auth Buttons */}
-                            <div className="pt-2 mt-1 border-t border-white/5">
-                                {showProfile ? (
-                                    <div className="p-2">
-                                        <Link
-                                            to="/profile"
-                                            className="w-8 h-8 rounded-full bg-(--color-primary-blue) flex items-center justify-center text-white font-semibold text-xs shrink-0"
-                                            aria-label="Open profile"
-                                            title="Profile"
-                                        >
-                                            {userName.charAt(0).toUpperCase()}
-                                        </Link>
-                                    </div>
-                                ) : (
-                                    <div className="flex flex-col gap-2 pt-1">
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setIsMobileMenuOpen(false);
-                                                onLoginClick?.();
-                                            }}
-                                            className="w-full bg-(--color-primary-blue) text-(--color-text-primary) text-sm font-medium py-2 px-3 rounded-lg border border-(--color-primary-blue) cursor-pointer"
-                                        >
-                                            Log in
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setIsMobileMenuOpen(false);
-                                                onSignupClick?.();
-                                            }}
-                                            className="w-full bg-transparent text-(--color-text-primary) text-sm font-medium py-2 px-3 rounded-lg border border-(--color-border-primary) cursor-pointer"
-                                        >
-                                            Sign up
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    )}
-                </nav>
-            </header>
-
-        </>
+                )}
+            </nav>
+        </header>
     );
 }

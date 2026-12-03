@@ -1,11 +1,10 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import NewPlanModal from "../components/NewPlanModal";
 import TripDetailModal from "../components/TripDetailModal";
 import NavBar from "../components/NavBar";
 import Footer from "../components/Footer";
 import ChatWidget from "../components/ChatWidget";
 import TripSection from "../components/dashboard/TripSection";
-import { Reveal } from "../hooks/useReveal";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useOfflineSync } from "../hooks/useOfflineSync";
@@ -17,7 +16,9 @@ const CACHE_KEY = "trips_cache";
 const saveCache = (data) => {
     try {
         localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-    } catch { /* storage full — silently ignore */ }
+    } catch {
+        /* storage full — silently ignore */
+    }
 };
 
 const loadCache = () => {
@@ -35,23 +36,17 @@ export default function DashboardPage() {
     const { addToast } = useToast();
     const { token, logout, user } = useAuth();
 
-    // ── Cache-first hydration ──────────────────────────────────────────────
-    // Read the trips cache exactly once per mount (lazy useState initializer)
-    // and hydrate the three arrays synchronously, so returning users see their
-    // real cards on first paint with zero placeholder flash. fetchTrips below
-    // replaces state silently when it resolves; refetch never blanks sections.
+    // Cache-first hydration so returning users see their trips immediately
     const [cachedTripsAtMount] = useState(loadCache);
     const [visitingTrips, setVisitingTrips] = useState(cachedTripsAtMount?.visitingTrips || []);
     const [upcomingTrips, setUpcomingTrips] = useState(cachedTripsAtMount?.upcomingTrips || []);
     const [visitedTrips, setVisitedTrips] = useState(cachedTripsAtMount?.visitedTrips || []);
     const [isLoading, setIsLoading] = useState(true);
 
-    // True when this mount found a cache or trips are already in state —
-    // gates the quiet "Loading trips…" line (first-ever load only).
-    const hasData = Boolean(cachedTripsAtMount) ||
+    const hasData =
+        Boolean(cachedTripsAtMount) ||
         visitingTrips.length + upcomingTrips.length + visitedTrips.length > 0;
 
-    // ── Helpers to update all three state arrays + cache ──────────────────
     const applyTripsState = useCallback((data) => {
         setVisitingTrips(data.visitingTrips || []);
         setUpcomingTrips(data.upcomingTrips || []);
@@ -78,41 +73,41 @@ export default function DashboardPage() {
         else if (section === "visited") setVisitedTrips(updater);
     }, []);
 
-    // ── Offline queue flush function ───────────────────────────────────────
-    const flushOperation = useCallback(async (operation) => {
-        if (!token) return;
-        const { type, payload, tempId: tid, section } = operation;
+    const flushOperation = useCallback(
+        async (operation) => {
+            if (!token) return;
+            const { type, payload, tempId: tid, section } = operation;
 
-        if (type === "create") {
-            const result = await tripService.createTrip(token, payload);
-            if (!result.success) throw new Error(result.error);
-            // Replace temp ID with real server ID in UI
-            const newTrip = result.data;
-            setVisitingTrips((p) => p.map((t) => (t.id === tid ? newTrip : t)));
-            setUpcomingTrips((p) => p.map((t) => (t.id === tid ? newTrip : t)));
-            setVisitedTrips((p) => p.map((t) => (t.id === tid ? newTrip : t)));
-            addToast(`Synced "${newTrip.name}" to server`, "success");
-        } else if (type === "update") {
-            const result = await tripService.updateTrip(token, payload.id, payload);
-            if (!result.success) throw new Error(result.error);
-            updateInSection(result.data, section);
-        } else if (type === "delete") {
-            const result = await tripService.deleteTrip(token, payload.id);
-            if (!result.success && !result.error?.includes("not found")) throw new Error(result.error);
-        }
-    }, [token, addToast, updateInSection]);
+            if (type === "create") {
+                const result = await tripService.createTrip(token, payload);
+                if (!result.success) throw new Error(result.error);
+                const newTrip = result.data;
+                setVisitingTrips((p) => p.map((t) => (t.id === tid ? newTrip : t)));
+                setUpcomingTrips((p) => p.map((t) => (t.id === tid ? newTrip : t)));
+                setVisitedTrips((p) => p.map((t) => (t.id === tid ? newTrip : t)));
+                addToast(`Synced "${newTrip.name}" to server`, "success");
+            } else if (type === "update") {
+                const result = await tripService.updateTrip(token, payload.id, payload);
+                if (!result.success) throw new Error(result.error);
+                updateInSection(result.data, section);
+            } else if (type === "delete") {
+                const result = await tripService.deleteTrip(token, payload.id);
+                if (!result.success && !result.error?.includes("not found")) {
+                    throw new Error(result.error);
+                }
+            }
+        },
+        [token, addToast, updateInSection]
+    );
 
     const { isOnline, pendingCount, queueOperation } = useOfflineSync(flushOperation);
 
-    // ── Fetch trips (with offline fallback) ───────────────────────────────
     const fetchTrips = useCallback(async () => {
         if (!token) return;
         setIsLoading(true);
         if (!isOnline) {
             const cached = loadCache();
-            if (cached) {
-                applyTripsState(cached);
-            }
+            if (cached) applyTripsState(cached);
             setIsLoading(false);
             return;
         }
@@ -126,7 +121,6 @@ export default function DashboardPage() {
             if (result.success) {
                 applyTripsState(result.data);
             } else {
-                // Try cache as fallback
                 const cached = loadCache();
                 if (cached) {
                     applyTripsState(cached);
@@ -149,12 +143,10 @@ export default function DashboardPage() {
     }, [token, isOnline, logout, addToast, applyTripsState]);
 
     const [isNewPlanOpen, setIsNewPlanOpen] = useState(false);
-    const [targetSection, setTargetSection] = useState("visiting");
+    const [targetSection, setTargetSection] = useState("upcoming");
 
     useEffect(() => {
         if (!token) {
-            // Logout must never leave the previous user's trips (live or
-            // cache-hydrated) on screen; ProtectedRoute redirects away anyway.
             setVisitingTrips([]);
             setUpcomingTrips([]);
             setVisitedTrips([]);
@@ -163,8 +155,6 @@ export default function DashboardPage() {
         fetchTrips();
     }, [token]);
 
-
-    // Trip detail modal state
     const [selectedTrip, setSelectedTrip] = useState(null);
     const [selectedSection, setSelectedSection] = useState(null);
     const [isTripDetailOpen, setIsTripDetailOpen] = useState(false);
@@ -206,7 +196,6 @@ export default function DashboardPage() {
     const handleTripUpdate = async (updatedTrip, oldSection, newSection) => {
         const payload = { ...updatedTrip, travelStatus: newSection };
 
-        // Optimistic UI update
         removeFromState(updatedTrip.id);
         addToSection({ ...updatedTrip, travelStatus: newSection }, newSection);
 
@@ -218,12 +207,14 @@ export default function DashboardPage() {
 
         try {
             const result = await tripService.updateTrip(token, updatedTrip.id, payload);
-            if (result.unauthorized) { logout(); return; }
+            if (result.unauthorized) {
+                logout();
+                return;
+            }
             if (result.success) {
                 updateInSection(result.data, newSection);
-                addToast("Trip updated successfully", "success");
+                addToast("Trip updated", "success");
             } else {
-                // Rollback
                 removeFromState(updatedTrip.id);
                 addToSection(updatedTrip, oldSection);
                 addToast(result.error || "Failed to update trip", "error");
@@ -236,7 +227,6 @@ export default function DashboardPage() {
     };
 
     const handleTripDelete = async (trip, section) => {
-        // Optimistic UI removal
         removeFromState(trip.id);
 
         if (!isOnline) {
@@ -247,11 +237,13 @@ export default function DashboardPage() {
 
         try {
             const result = await tripService.deleteTrip(token, trip.id);
-            if (result.unauthorized) { logout(); return; }
+            if (result.unauthorized) {
+                logout();
+                return;
+            }
             if (result.success) {
-                addToast(`Deleted ${trip.name} successfully`, "info");
+                addToast(`Deleted "${trip.name}"`, "info");
             } else {
-                // Rollback
                 addToSection(trip, section);
                 addToast(result.error || "Failed to delete trip", "error");
             }
@@ -278,7 +270,7 @@ export default function DashboardPage() {
         if (!tripToMove) return;
 
         await handleTripUpdate(tripToMove, sourceSection, dropSection);
-        if (isOnline) addToast(`Moved ${tripToMove.name} to ${dropSection}`, "success");
+        if (isOnline) addToast(`Moved "${tripToMove.name}" to ${dropSection}`, "success");
     };
 
     const handleNewPlanSubmit = async (cardData, status) => {
@@ -302,10 +294,13 @@ export default function DashboardPage() {
 
         try {
             const result = await tripService.createTrip(token, tripData);
-            if (result.unauthorized) { logout(); return; }
+            if (result.unauthorized) {
+                logout();
+                return;
+            }
             if (result.success) {
                 addToSection(result.data, status);
-                addToast(`Created plan for ${result.data.name}!`, "success");
+                addToast(`Created plan for ${result.data.name}`, "success");
             } else {
                 addToast(result.error || "Failed to create plan", "error");
             }
@@ -314,124 +309,128 @@ export default function DashboardPage() {
         }
     };
 
-    // ── Time-based greeting (first word of display name, fallback "traveler") ─
     const hour = new Date().getHours();
     const dayPart = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
     const firstName = (user?.name || user?.fullname || "").trim().split(/\s+/)[0] || "traveler";
+    const totalTrips = visitingTrips.length + upcomingTrips.length + visitedTrips.length;
 
     return (
-        <div className="min-h-screen bg-(--color-bg-primary) font-['Poppins',sans-serif] pb-14">
-            {/* Navbar */}
-            <div className="flex items-center justify-center w-full">
-                <NavBar isOnline={isOnline} pendingCount={pendingCount} />
-            </div>
+        <div className="min-h-screen flex flex-col bg-(--color-bg-primary) text-(--color-text-primary)">
+            <NavBar isOnline={isOnline} pendingCount={pendingCount} />
 
-            <div className="dashboard">
-                {/* Hero band */}
-                <div className="bgImg relative flex justify-center items-center w-full h-75 md:h-87.5 overflow-visible">
+            <main className="flex-1">
+                {/* Landscape Header Band — seamless fade into page ground (no hard divider) */}
+                <section className="relative h-64 sm:h-72 w-full overflow-hidden">
                     <img
                         src="/img/hintersee.jpg"
-                        alt="Dashboard Background Image"
-                        className="w-full h-full object-cover"
+                        alt="Alpine lake landscape"
+                        className="h-full w-full object-cover object-center"
                     />
-                    {/* Scrim fading the image into the page background */}
                     <div className="scrim-hero" />
 
-                    {/* Floating travel icon */}
-                    <div className="travel1 absolute -top-6 right-8 md:right-16 hidden md:block animate-float">
-                        <img src="https://cdn-icons-png.freepik.com/512/15692/15692755.png" alt="Travel Symbol" className="h-35" />
-                    </div>
+                    <div className="absolute inset-0 mx-auto flex max-w-7xl flex-col justify-end px-4 pb-7 sm:px-6 lg:px-10">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                            <div>
+                                <p className="text-sm font-semibold text-(--color-text-accent)">
+                                    Good {dayPart}, {firstName}
+                                </p>
+                                <h1 className="mt-1 text-(length:--font-size-h1) font-bold tracking-[-0.025em] text-(--color-text-primary)">
+                                    Your trips
+                                </h1>
+                                <p className="mt-1.5 text-xs sm:text-sm text-(--color-text-secondary) tabular-nums">
+                                    {totalTrips === 0
+                                        ? "No trips saved yet"
+                                        : `${visitingTrips.length} visiting · ${upcomingTrips.length} upcoming · ${visitedTrips.length} visited`}
+                                </p>
+                            </div>
 
-                    {/* Title */}
-                    <div className="title absolute bottom-4 left-6 md:left-25 flex flex-col gap-1 z-10">
-                        <p className="text-(--color-text-secondary) text-base md:text-xl font-medium">
-                            Good {dayPart}, {firstName}
-                        </p>
-                        <div className="flex items-baseline gap-2.5">
-                            <img
-                                src="https://cdn-icons-png.flaticon.com/128/684/684908.png"
-                                alt="map-point"
-                                width={50}
-                                height={50}
-                            />
-                            <h1 className="text-[clamp(1.5rem,2vw+1rem,2.5rem)] text-(--color-text-primary) font-bold">
-                                Let's Explore
-                            </h1>
+                            <button
+                                type="button"
+                                onClick={() => handleNewPlanClick("upcoming")}
+                                className="w-fit inline-flex items-center gap-2 rounded-xl bg-(--color-primary-blue) px-5 py-2.5 text-sm font-semibold text-white shadow-(--shadow-cta) transition-all duration-200 hover:bg-(--color-primary-blue-hover) active:scale-[0.98] cursor-pointer"
+                            >
+                                <i className="fi fi-rr-plus text-xs" aria-hidden="true" />
+                                New trip
+                            </button>
                         </div>
                     </div>
-                </div>
+                </section>
 
                 {/* Offline banner */}
                 {!isOnline && (
-                    <div
-                        id="offline-banner"
-                        className="fixed top-17.5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/90 backdrop-blur-sm text-white text-sm font-medium shadow-lg animate-pulse"
-                    >
-                        <span>⚡</span>
-                        <span>
-                            Offline
-                            {pendingCount > 0 && ` — ${pendingCount} change${pendingCount > 1 ? "s" : ""} pending sync`}
-                        </span>
+                    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10 pt-5">
+                        <div
+                            id="offline-banner"
+                            role="status"
+                            className="flex items-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/12 px-4 py-2.5 text-sm text-amber-200"
+                        >
+                            <i className="fi fi-rr-wifi-slash text-sm text-amber-300" aria-hidden="true" />
+                            <span>
+                                Working offline.
+                                {pendingCount > 0
+                                    ? ` ${pendingCount} change${pendingCount > 1 ? "s" : ""} queued to sync when you reconnect.`
+                                    : " Changes will sync automatically once you’re back online."}
+                            </span>
+                        </div>
                     </div>
                 )}
 
-                {/* Main container box */}
-                <div className="container-box flex flex-col justify-center items-center mt-10 w-full gap-14">
-                    {/* Quiet loading line — only on the first-ever load with no cache */}
-                    {isLoading && !hasData && (
-                        <p className="text-(--color-text-muted) text-sm py-10">Loading trips…</p>
-                    )}
-                    {/* Trip Sections — cache-first: render whenever cached or fetched data exists */}
-                    {(hasData || !isLoading) && (
+                {/* Trip Sections */}
+                <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10 lg:px-10">
+                    {isLoading && !hasData ? (
+                        <div className="flex flex-col gap-6" aria-label="Loading trips">
+                            {[0, 1].map((idx) => (
+                                <div
+                                    key={idx}
+                                    className="rounded-2xl border border-(--color-border-secondary) bg-(--color-bg-secondary) p-6"
+                                >
+                                    <div className="skeleton h-6 w-40 rounded-md mb-5" />
+                                    <div className="flex gap-5 overflow-hidden">
+                                        <div className="skeleton h-60 w-[280px] shrink-0 rounded-xl" />
+                                        <div className="skeleton h-60 w-[280px] shrink-0 rounded-xl hidden sm:block" />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
                         <>
-                            {/* Visiting Section */}
-                            <Reveal delay={0} className="w-full flex justify-center">
-                                <TripSection
-                                    icon="https://cdn-icons-png.flaticon.com/128/1692/1692037.png"
-                                    title="Visiting"
-                                    trips={visitingTrips}
-                                    sectionType="visiting"
-                                    onNewPlan={() => handleNewPlanClick("visiting")}
-                                    onTripClick={(trip) => handleTripClick(trip, "visiting")}
-                                    onDragStart={handleDragStart}
-                                    onDrop={handleDrop}
-                                />
-                            </Reveal>
+                            <TripSection
+                                iconClass="fi-rr-compass-alt"
+                                title="Visiting"
+                                trips={visitingTrips}
+                                sectionType="visiting"
+                                onNewPlan={() => handleNewPlanClick("visiting")}
+                                onTripClick={(trip) => handleTripClick(trip, "visiting")}
+                                onDragStart={handleDragStart}
+                                onDrop={handleDrop}
+                            />
 
-                            {/* Upcoming Holidays Section */}
-                            <Reveal delay={1} className="w-full flex justify-center">
-                                <TripSection
-                                    icon="https://cdn-icons-png.flaticon.com/128/6381/6381403.png"
-                                    title="Upcoming Holidays"
-                                    trips={upcomingTrips}
-                                    sectionType="upcoming"
-                                    onNewPlan={() => handleNewPlanClick("upcoming")}
-                                    onTripClick={(trip) => handleTripClick(trip, "upcoming")}
-                                    onDragStart={handleDragStart}
-                                    onDrop={handleDrop}
-                                />
-                            </Reveal>
+                            <TripSection
+                                iconClass="fi-rr-calendar"
+                                title="Upcoming"
+                                trips={upcomingTrips}
+                                sectionType="upcoming"
+                                onNewPlan={() => handleNewPlanClick("upcoming")}
+                                onTripClick={(trip) => handleTripClick(trip, "upcoming")}
+                                onDragStart={handleDragStart}
+                                onDrop={handleDrop}
+                            />
 
-                            {/* Visited Section */}
-                            <Reveal delay={2} className="w-full flex justify-center">
-                                <TripSection
-                                    icon="https://cdn-icons-png.flaticon.com/128/4698/4698094.png"
-                                    title="Visited"
-                                    trips={visitedTrips}
-                                    sectionType="visited"
-                                    onNewPlan={() => handleNewPlanClick("visited")}
-                                    onTripClick={(trip) => handleTripClick(trip, "visited")}
-                                    onDragStart={handleDragStart}
-                                    onDrop={handleDrop}
-                                />
-                            </Reveal>
+                            <TripSection
+                                iconClass="fi-rr-check-circle"
+                                title="Visited"
+                                trips={visitedTrips}
+                                sectionType="visited"
+                                onNewPlan={() => handleNewPlanClick("visited")}
+                                onTripClick={(trip) => handleTripClick(trip, "visited")}
+                                onDragStart={handleDragStart}
+                                onDrop={handleDrop}
+                            />
                         </>
                     )}
                 </div>
+            </main>
 
-            </div>
-
-            {/* New Plan Modal */}
             <NewPlanModal
                 isOpen={isNewPlanOpen}
                 onClose={() => setIsNewPlanOpen(false)}
@@ -439,7 +438,6 @@ export default function DashboardPage() {
                 targetSection={targetSection}
             />
 
-            {/* Trip Detail Modal */}
             <TripDetailModal
                 isOpen={isTripDetailOpen}
                 onClose={() => setIsTripDetailOpen(false)}
@@ -449,13 +447,9 @@ export default function DashboardPage() {
                 onPartialUpdate={handleTripPartialUpdate}
                 onDelete={handleTripDelete}
             />
-            <div className="mt-16" />
-            {/* Footer */}
-            <div className="flex items-center justify-center w-full">
-                <Footer />
-            </div>
 
-            {/* AI Chat Widget */}
+            <Footer />
+
             <ChatWidget />
         </div>
     );

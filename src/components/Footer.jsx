@@ -1,93 +1,72 @@
 import { Link, useLocation } from "react-router-dom";
+import BrandLogo from "./BrandLogo";
 
 export default function Footer() {
     const { pathname } = useLocation();
     const isHome = pathname === "/";
-
     const featureHref = isHome ? "#features" : "/#features";
-    const contactHref = isHome ? "#Contact" : "/#Contact";
 
     return (
-        <footer className="col-start-1 row-start-3 px-4 w-[98%]">
-            <div className="w-full">
-                <hr className="w-full h-[2px] bg-gray-200 border-none mb-4" />
-                <div className="logo flex mb-4">
-                    <Link to="/">
-                        <img src="/img/Self-Planning-Logo.png" alt="logo" className="h-12 ml-[15px]" />
-                    </Link>
-                </div>
-                <div
-                    className="footer-info flex flex-col md:flex-row items-center justify-evenly gap-8 md:gap-12"
-                    id="Contact"
-                >
-                    <div className="so-me flex flex-col items-center gap-2">
-                        <h3 className="text-(--color-text-primary) font-semibold">Follow us on:</h3>
-                        <div className="icon flex gap-1">
-                            <a
-                                href="https://web.facebook.com/profile.php?id=61595772407242"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label="Self-Planning Travel Planner on Facebook (facebook.com/profile.php?id=61595772407242)"
-                                title="Facebook — Self-Planning Travel Planner"
-                                className="text-(--color-facebook) hover:text-(--color-primary-blue-light) transition-colors duration-300"
-                            >
-                                <i className="fi fi-brands-facebook text-5xl m-1.5 cursor-pointer" />
-                            </a>
-                            <i className="fi fi-brands-telegram text-5xl m-1.5 cursor-pointer" />
-                            <a
-                                href="https://github.com/thangsaoly/self-planning-react"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label="Self-Planning Travel Planner on GitHub (github.com/thangsaoly/self-planning-react)"
-                                title="GitHub — thangsaoly/self-planning-react"
-                                className="text-(--color-github) hover:text-(--color-primary-blue-light) transition-colors duration-300"
-                            >
-                                <i className="fi fi-brands-github text-5xl m-1.5 cursor-pointer" />
-                            </a>
-                        </div>
+        <footer id="contact" className="w-full border-t border-(--color-border-secondary) bg-(--color-bg-primary)">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10 py-10">
+                <div className="flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
+                    <div className="flex flex-col gap-2">
+                        <Link to="/" className="w-fit no-underline">
+                            <BrandLogo />
+                        </Link>
+                        <p className="text-sm text-(--color-text-muted) max-w-xs">
+                            A personal travel journal and checklist for planning trips without scattered spreadsheets.
+                        </p>
                     </div>
-                    <div className="link">
-                        <ul className="list-none flex flex-col gap-2.5 items-center justify-center">
-                            <li>
-                                <Link
-                                    to="/"
-                                    className="text-(--color-text-primary) no-underline"
-                                >
-                                    Home
-                                </Link>
-                            </li>
-                            <li>
-                                <Link
-                                    to="/about"
-                                    className="text-(--color-text-primary) no-underline"
-                                >
-                                    About
-                                </Link>
-                            </li>
-                            <li>
-                                <a href={featureHref} className="text-(--color-text-primary) no-underline">
-                                    Feature
-                                </a>
-                            </li>
-                            <li>
-                                <a href={contactHref} className="text-(--color-text-primary) no-underline">
-                                    Contact
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-                    <div className="img hidden md:flex">
-                        <img
-                            src="/img/self-service.png"
-                            alt="self-service"
-                            className="h-[170px] w-[170px] aspect-square"
-                        />
+
+                    <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                        <Link
+                            to="/"
+                            className="text-(--color-text-secondary) no-underline hover:text-(--color-text-primary) transition-colors"
+                        >
+                            Home
+                        </Link>
+                        <a
+                            href={featureHref}
+                            className="text-(--color-text-secondary) no-underline hover:text-(--color-text-primary) transition-colors"
+                        >
+                            Features
+                        </a>
+                        <Link
+                            to="/about"
+                            className="text-(--color-text-secondary) no-underline hover:text-(--color-text-primary) transition-colors"
+                        >
+                            About
+                        </Link>
+                    </nav>
+
+                    <div className="flex items-center gap-2">
+                        <a
+                            href="https://github.com/thangsaoly/self-planning-react"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="Self-Planning Travel Planner on GitHub"
+                            title="GitHub"
+                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-(--color-border-primary) bg-(--color-bg-secondary) text-(--color-text-secondary) transition-colors hover:border-(--color-border-tertiary) hover:text-(--color-text-primary)"
+                        >
+                            <i className="fi fi-brands-github flex items-center text-base" aria-hidden="true" />
+                        </a>
+                        <a
+                            href="https://web.facebook.com/profile.php?id=61595772407242"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="Self-Planning Travel Planner on Facebook"
+                            title="Facebook"
+                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-(--color-border-primary) bg-(--color-bg-secondary) text-(--color-text-secondary) transition-colors hover:border-(--color-border-tertiary) hover:text-(--color-text-primary)"
+                        >
+                            <i className="fi fi-brands-facebook flex items-center text-base" aria-hidden="true" />
+                        </a>
                     </div>
                 </div>
-                <div className="copy-right text-center mb-2">
-                    <p className="text-(--color-text-secondary)">
-                        © 2025 Self-Planning, All rights reserved.
-                    </p>
+
+                <div className="mt-8 flex flex-col gap-1 border-t border-(--color-border-secondary) pt-6 text-xs text-(--color-text-muted) sm:flex-row sm:items-center sm:justify-between">
+                    <p>© 2026 Self-Planning Travel Planner.</p>
+                    <p>Built by Thang Saoly &amp; Tiek Chhunhour.</p>
                 </div>
             </div>
         </footer>

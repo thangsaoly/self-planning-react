@@ -9,9 +9,19 @@ export default function ChatWidget() {
     const [messages, setMessages] = useState(() => {
         const saved = localStorage.getItem("chat_history");
         if (saved) {
-            try { return JSON.parse(saved); } catch (e) { console.error(e); }
+            try {
+                return JSON.parse(saved);
+            } catch (e) {
+                console.error(e);
+            }
         }
-        return [{ role: "assistant", content: "Hi there! I'm Pisey, your AI Travel Assistant. How can I help you plan your next trip today?" }];
+        return [
+            {
+                role: "assistant",
+                content:
+                    "Hi! I'm Pisey, your travel assistant. Ask me about your saved itineraries, packing items, or budget estimates.",
+            },
+        ];
     });
     const [input, setInput] = useState("");
     const [isLoading, setIsLoading] = useState(false);
@@ -30,7 +40,15 @@ export default function ChatWidget() {
         }
     }, [messages, isOpen]);
 
-    // Save history
+    useEffect(() => {
+        if (!isOpen) return undefined;
+        const onKeyDown = (e) => {
+            if (e.key === "Escape") setIsOpen(false);
+        };
+        document.addEventListener("keydown", onKeyDown);
+        return () => document.removeEventListener("keydown", onKeyDown);
+    }, [isOpen]);
+
     useEffect(() => {
         localStorage.setItem("chat_history", JSON.stringify(messages));
     }, [messages]);
@@ -38,12 +56,11 @@ export default function ChatWidget() {
     const handleInputResize = () => {
         const textarea = textareaRef.current;
         if (textarea) {
-            textarea.style.height = 'auto';
+            textarea.style.height = "auto";
             textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
         }
     };
 
-    /** Copy a message to the clipboard, with execCommand fallback for older browsers/insecure contexts. */
     const handleCopy = async (text, idx) => {
         const value = String(text || "");
         try {
@@ -79,195 +96,235 @@ export default function ChatWidget() {
 
         const userMsg = { role: "user", content: input.trim() };
         const newMessages = [...messages, userMsg];
-        
+
         setMessages(newMessages);
         setInput("");
         setIsLoading(true);
-        if (textareaRef.current) textareaRef.current.style.height = 'auto';
+        if (textareaRef.current) textareaRef.current.style.height = "auto";
 
         try {
             const response = await fetch("/api/chat", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`
+                    Authorization: `Bearer ${token}`,
                 },
                 body: JSON.stringify({
-                    messages: newMessages.map(m => ({ role: m.role, content: m.content }))
-                })
+                    messages: newMessages.map((m) => ({ role: m.role, content: m.content })),
+                }),
             });
 
             if (!response.ok) throw new Error("Failed to get response");
-            
+
             const result = await response.json();
-            
+
             if (result.status === "success") {
-                setMessages(prev => [...prev, { role: "assistant", content: result.data.reply }]);
+                setMessages((prev) => [...prev, { role: "assistant", content: result.data.reply }]);
             } else {
-                setMessages(prev => [...prev, { role: "assistant", content: "Sorry, I ran into an error processing your request." }]);
+                setMessages((prev) => [
+                    ...prev,
+                    { role: "assistant", content: "Sorry, I ran into an error processing your request." },
+                ]);
             }
         } catch (error) {
             console.error("Chat error:", error);
-            setMessages(prev => [...prev, { role: "assistant", content: "Network error. Please try again." }]);
+            setMessages((prev) => [
+                ...prev,
+                { role: "assistant", content: "Network error. Please try again." },
+            ]);
         } finally {
             setIsLoading(false);
         }
     };
 
-    /**
-     * Markdown renderer for chat messages — full block support (headings,
-     * lists, tables, code, blockquotes, links) via react-markdown + GFM.
-     * Element overrides are RESTful-clean (no extra deps) and sized for the
-     * small bubble text.
-     */
     const markdownOverrides = {
-        h1: (p) => <h1 className="text-base font-bold" {...p} />,
-        h2: (p) => <h2 className="text-sm font-bold" {...p} />,
+        h1: (p) => <h1 className="text-sm font-bold" {...p} />,
+        h2: (p) => <h2 className="text-sm font-semibold" {...p} />,
         h3: (p) => <h3 className="text-[13px] font-semibold" {...p} />,
-        h4: (p) => <h4 className="text-[13px] font-semibold" {...p} />,
-        h5: (p) => <h5 className="text-[13px] font-semibold" {...p} />,
-        h6: (p) => <h6 className="text-[13px] font-semibold" {...p} />,
         p: (p) => <p {...p} />,
         strong: (p) => <strong className="font-semibold text-(--color-text-primary)" {...p} />,
         em: (p) => <em className="text-(--color-text-secondary)" {...p} />,
-        a: (p) => <a className="text-(--color-link-interactive) underline break-all" target="_blank" rel="noopener noreferrer" {...p} />,
-        ul: (p) => <ul className="list-disc pl-5 flex flex-col gap-1 marker:text-(--color-primary-blue)" {...p} />,
-        ol: (p) => <ol className="list-decimal pl-5 flex flex-col gap-1 marker:text-(--color-primary-blue)" {...p} />,
+        a: (p) => (
+            <a
+                className="text-(--color-link-interactive) underline break-all"
+                target="_blank"
+                rel="noopener noreferrer"
+                {...p}
+            />
+        ),
+        ul: (p) => <ul className="list-disc pl-5 flex flex-col gap-1 marker:text-(--color-primary-blue-light)" {...p} />,
+        ol: (p) => <ol className="list-decimal pl-5 flex flex-col gap-1 marker:text-(--color-primary-blue-light)" {...p} />,
         li: (p) => <li className="pl-0.5" {...p} />,
-        blockquote: (p) => <blockquote className="border-l-2 border-(--color-primary-blue) pl-3 text-(--color-text-secondary)" {...p} />,
+        blockquote: (p) => (
+            <blockquote className="rounded-md bg-(--color-white-alpha-10) px-3 py-1.5 text-(--color-text-secondary)" {...p} />
+        ),
         hr: () => <hr className="border-(--color-border-secondary) my-1" />,
         code: (p) => <code className="bg-white/10 rounded px-1 text-[12px]" {...p} />,
-        pre: (p) => <pre className="bg-black/30 rounded-lg p-3 overflow-x-auto my-1" {...p} />,
-        table: (p) => <table className="w-full text-[12px] border-collapse my-1" {...p} />,
-        th: (p) => <th className="border border-(--color-border-secondary) bg-(--color-bg-secondary) px-2 py-1 text-left font-semibold" {...p} />,
+        pre: (p) => <pre className="bg-black/35 rounded-lg p-3 overflow-x-auto my-1" {...p} />,
+        table: (p) => <table className="w-full text-[12px] border-collapse my-1 tabular-nums" {...p} />,
+        th: (p) => (
+            <th
+                className="border border-(--color-border-secondary) bg-(--color-bg-secondary) px-2 py-1 text-left font-semibold"
+                {...p}
+            />
+        ),
         td: (p) => <td className="border border-(--color-border-secondary) px-2 py-1 align-top" {...p} />,
     };
 
     const renderMessageContent = (content) => (
-        <div className="flex flex-col gap-1.5 [&>*+*]:mt-0">
-            <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                components={markdownOverrides}
-            >
+        <div className="flex flex-col gap-1.5">
+            <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownOverrides}>
                 {String(content || "")}
             </ReactMarkdown>
         </div>
     );
 
     return (
-        <div className="fixed bottom-6 right-6 z-[200] flex flex-col items-end pointer-events-none">
-            {/* Chat Window — absolute, so open/close never reflows the toggle */}
+        <div className="fixed bottom-5 right-5 z-[120] flex flex-col items-end pointer-events-none">
+            {/* Chat Window */}
             <div
                 aria-hidden={!isOpen}
-                className={`pointer-events-auto absolute bottom-[4.25rem] right-0 origin-bottom-right transition-all duration-300 ease-out ${
+                className={`pointer-events-auto absolute bottom-16 right-0 origin-bottom-right transition-all duration-200 ease-out ${
                     isOpen
                         ? "opacity-100 scale-100 translate-y-0 visible"
                         : "opacity-0 scale-95 translate-y-2 invisible"
                 }`}
             >
-                <div className="w-[min(380px,calc(100vw-3rem))] h-[min(550px,100dvh-9rem)] flex flex-col bg-(--color-bg-card) border border-(--color-border-secondary) rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.12)] overflow-hidden">
-                    
+                <div className="w-[min(380px,calc(100vw-2.5rem))] h-[min(520px,100dvh-8rem)] flex flex-col overflow-hidden rounded-2xl border border-(--color-border-primary) bg-(--color-bg-secondary) shadow-(--shadow-lg)">
                     {/* Header */}
-                    <div className="flex items-center justify-between p-4 bg-(--color-bg-secondary) border-b border-(--color-border-secondary) text-(--color-text-primary) shadow-sm relative z-10">
-                        <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-(--color-primary-blue)/10 flex items-center justify-center">
-                                <i className="fi fi-rr-robot text-lg text-(--color-primary-blue)"></i>
-                            </div>
+                    <div className="flex items-center justify-between border-b border-(--color-border-secondary) bg-(--color-bg-card) px-4 py-3 text-(--color-text-primary)">
+                        <div className="flex items-center gap-2.5">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-(--color-primary-blue-subtle) text-(--color-primary-blue-light)">
+                                <i className="fi fi-rr-comment-alt flex items-center text-sm" aria-hidden="true" />
+                            </span>
                             <div className="flex flex-col">
-                                <span className="font-bold text-sm tracking-wide">Pisey</span>
-                                <span className="text-[10px] text-(--color-text-secondary) flex items-center gap-1">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span> Online
-                                </span>
+                                <span className="text-sm font-semibold leading-tight">Pisey</span>
+                                <span className="text-[11px] text-(--color-text-muted)">Trip assistant</span>
                             </div>
                         </div>
-                        <div className="flex gap-2 text-(--color-text-secondary)">
-                            <button onClick={() => setMessages([{ role: "assistant", content: "Chat cleared! How can I help?" }])} className="hover:text-red-500 transition-colors tooltip" title="Clear Chat">
-                                <i className="fi fi-rr-trash text-sm opacity-70 hover:opacity-100"></i>
+                        <div className="flex items-center gap-1">
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setMessages([
+                                        { role: "assistant", content: "Chat cleared. How can I help with your trip?" },
+                                    ])
+                                }
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-(--color-text-muted) transition-colors hover:bg-(--color-white-alpha-10) hover:text-rose-400 cursor-pointer"
+                                title="Clear chat"
+                                aria-label="Clear chat history"
+                            >
+                                <i className="fi fi-rr-trash flex items-center text-xs" aria-hidden="true" />
                             </button>
-                            <button onClick={() => setIsOpen(false)} className="hover:text-(--color-text-primary) transition-colors ml-2">
-                                <i className="fi fi-rr-cross-small text-xl"></i>
+                            <button
+                                type="button"
+                                onClick={() => setIsOpen(false)}
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-(--color-text-muted) transition-colors hover:bg-(--color-white-alpha-10) hover:text-(--color-text-primary) cursor-pointer"
+                                aria-label="Close Pisey assistant"
+                            >
+                                <i className="fi fi-rr-cross-small flex items-center text-lg" aria-hidden="true" />
                             </button>
                         </div>
                     </div>
 
-                    {/* Messages Area */}
-                    <div className="flex-1 overflow-y-auto p-5 space-y-5 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
+                    {/* Messages */}
+                    <div className="flex-1 overflow-y-auto p-4 space-y-4">
                         {messages.map((msg, idx) => (
-                            <div key={idx} className={`group/msg flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'} animate-fade-in`}>
-                                {msg.role === 'assistant' && (
-                                    <div className="w-6 h-6 rounded-full bg-(--color-primary-blue)/10 flex items-center justify-center mr-2 shrink-0 mt-1">
-                                        <i className="fi fi-rr-robot text-[10px] text-(--color-primary-blue)"></i>
-                                    </div>
-                                )}
-                                <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-[13px] shadow-sm leading-relaxed ${
-                                    msg.role === 'user'
-                                    ? 'bg-(--color-primary-blue) text-white rounded-br-none'
-                                    : 'bg-(--color-bg-secondary) text-(--color-text-primary) rounded-bl-none border border-(--color-border-secondary)'
-                                }`}>
+                            <div
+                                key={idx}
+                                className={`group/msg flex ${msg.role === "user" ? "justify-end" : "justify-start"} animate-fade-in`}
+                            >
+                                <div
+                                    className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed ${
+                                        msg.role === "user"
+                                            ? "bg-(--color-primary-blue) text-white rounded-br-sm"
+                                            : "border border-(--color-border-secondary) bg-(--color-bg-card) text-(--color-text-primary) rounded-bl-sm"
+                                    }`}
+                                >
                                     {renderMessageContent(msg.content)}
                                 </div>
-                                {msg.role === 'assistant' && (
+                                {msg.role === "assistant" && (
                                     <button
                                         type="button"
                                         onClick={() => handleCopy(msg.content, idx)}
-                                        title={copiedIdx === idx ? "Copied!" : "Copy answer"}
-                                        aria-label={copiedIdx === idx ? "Answer copied" : "Copy answer"}
-                                        className={`self-center ml-1.5 shrink-0 flex items-center justify-center w-6 h-6 rounded-full transition-all duration-200 cursor-pointer ${
+                                        title={copiedIdx === idx ? "Copied" : "Copy reply"}
+                                        aria-label={copiedIdx === idx ? "Reply copied" : "Copy reply"}
+                                        className={`self-center ml-1.5 shrink-0 flex h-6 w-6 items-center justify-center rounded-md transition-opacity cursor-pointer ${
                                             copiedIdx === idx
-                                                ? 'text-green-500 opacity-100'
-                                                : 'text-(--color-text-muted) opacity-40 hover:opacity-100 group-hover/msg:opacity-100'
+                                                ? "text-emerald-400 opacity-100"
+                                                : "text-(--color-text-muted) opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100 hover:text-(--color-text-primary)"
                                         }`}
                                     >
-                                        <i className={`flex items-center justify-center leading-none text-xs ${copiedIdx === idx ? 'fi fi-rr-check' : 'fi fi-rr-copy'}`} aria-hidden="true" />
+                                        <i
+                                            className={`flex items-center justify-center leading-none text-xs ${
+                                                copiedIdx === idx ? "fi fi-rr-check" : "fi fi-rr-copy"
+                                            }`}
+                                            aria-hidden="true"
+                                        />
                                     </button>
                                 )}
                             </div>
                         ))}
                         {isLoading && (
                             <div className="flex justify-start">
-                                <div className="w-6 h-6 rounded-full bg-(--color-primary-blue)/10 flex items-center justify-center mr-2 shrink-0 mt-1">
-                                    <i className="fi fi-rr-robot text-[10px] text-(--color-primary-blue)"></i>
-                                </div>
-                                <div className="bg-(--color-bg-secondary) text-(--color-text-secondary) rounded-2xl rounded-bl-none px-4 py-3 text-sm border border-(--color-border-secondary) flex items-center gap-1.5 shadow-sm">
-                                    <div className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                                    <div className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                                    <div className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                                <div className="rounded-2xl rounded-bl-sm border border-(--color-border-secondary) bg-(--color-bg-card) px-4 py-3 text-xs text-(--color-text-muted)">
+                                    Thinking…
                                 </div>
                             </div>
                         )}
                         <div ref={messagesEndRef} />
                     </div>
 
-                    {/* Input Area */}
-                    <form onSubmit={handleSend} className="p-3 border-t border-(--color-border-secondary) bg-(--color-bg-card) flex items-end gap-2 relative shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+                    {/* Input */}
+                    <form
+                        onSubmit={handleSend}
+                        className="flex items-end gap-2 border-t border-(--color-border-secondary) bg-(--color-bg-card) p-3"
+                    >
                         <textarea
                             ref={textareaRef}
                             value={input}
-                            onChange={(e) => { setInput(e.target.value); handleInputResize(); }}
+                            onChange={(e) => {
+                                setInput(e.target.value);
+                                handleInputResize();
+                            }}
                             onKeyDown={handleKeyDown}
-                            placeholder="Ask Pisey about your trips..."
-                            className="flex-1 bg-(--color-bg-secondary) text-(--color-text-primary) px-4 py-3 rounded-[20px] outline-none border border-transparent focus:border-(--color-primary-blue) text-[13px] transition-colors resize-none overflow-hidden max-h-[120px] shadow-inner"
+                            placeholder="Ask Pisey about your trips…"
+                            aria-label="Message Pisey"
+                            className="flex-1 max-h-[120px] resize-none overflow-hidden rounded-xl border border-(--color-input-border) bg-(--color-input-bg) px-3.5 py-2.5 text-[13px] text-(--color-text-primary) placeholder:text-(--color-input-placeholder) outline-none transition-colors focus:border-(--color-primary-blue-light)"
                             disabled={isLoading}
                             rows={1}
                         />
-                        <button 
-                            type="submit" 
+                        <button
+                            type="submit"
                             disabled={!input.trim() || isLoading}
-                            className="flex items-center justify-center w-[42px] h-[42px] shrink-0 rounded-full bg-(--color-primary-blue) text-white disabled:opacity-50 disabled:bg-(--color-border-secondary) disabled:cursor-not-allowed hover:brightness-110 transition-all mb-0.5"
+                            aria-label="Send message"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--color-primary-blue) text-white transition-colors hover:bg-(--color-primary-blue-hover) disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                         >
-                            <i className="fi fi-rr-paper-plane mt-1 mr-0.5 text-sm"></i>
+                            <i className="fi fi-rr-paper-plane flex items-center text-sm" aria-hidden="true" />
                         </button>
                     </form>
-
                 </div>
             </div>
 
-            {/* Toggle Button */}
+            {/* Quiet, grounded toggle pill */}
             <button
-                onClick={() => setIsOpen(!isOpen)}
-                className={`pointer-events-auto flex items-center justify-center w-14 h-14 rounded-full shadow-[0_8px_20px_rgba(0,0,0,0.2)] transition-all duration-300 hover:scale-110 active:scale-95 z-50 ${isOpen ? 'bg-(--color-bg-secondary) border border-(--color-border-secondary) text-(--color-text-primary) rotate-90' : 'bg-(--color-primary-blue) text-white'}`}
+                type="button"
+                onClick={() => setIsOpen((prev) => !prev)}
+                aria-label={isOpen ? "Close Pisey assistant" : "Open Pisey trip assistant"}
+                aria-expanded={isOpen}
+                className={`pointer-events-auto flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-medium shadow-(--shadow-md) transition-colors cursor-pointer ${
+                    isOpen
+                        ? "border-(--color-border-primary) bg-(--color-bg-card) text-(--color-text-primary)"
+                        : "border-(--color-border-primary) bg-(--color-bg-card) text-(--color-text-primary) hover:border-(--color-primary-blue-light)"
+                }`}
             >
-                <i className={`flex items-center justify-center leading-none text-2xl transition-all duration-300 ${isOpen ? 'fi fi-rr-cross scale-75' : 'fi fi-rr-sparkles'}`}></i>
+                <i
+                    className={`fi flex items-center text-sm ${
+                        isOpen ? "fi-rr-cross-small text-(--color-text-secondary)" : "fi-rr-comment-alt text-(--color-primary-blue-light)"
+                    }`}
+                    aria-hidden="true"
+                />
+                <span>{isOpen ? "Close" : "Ask Pisey"}</span>
             </button>
         </div>
     );

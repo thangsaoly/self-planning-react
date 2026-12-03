@@ -1,30 +1,15 @@
 export default function NewPlanCard({ onClick }) {
     return (
-        <div
-            role="button"
-            tabIndex={0}
-            aria-label="Create a new plan"
+        <button
+            type="button"
             onClick={onClick}
-            onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onClick?.();
-                }
-            }}
-            className="new-plan group shrink-0 flex justify-center items-center bg-(--color-bg-card) rounded-[10px] border border-dashed border-(--color-text-secondary) cursor-pointer transition-all duration-300 hover:border-(--color-primary-blue) hover:bg-(--color-drag-tint)"
+            aria-label="Create a new trip plan"
+            className="group snap-start shrink-0 flex w-[292px] min-h-[264px] flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-(--color-new-plan-dashed) bg-(--color-bg-primary)/35 p-6 text-(--color-text-secondary) transition-all duration-200 hover:border-(--color-primary-blue-light) hover:bg-(--color-bg-card)/60 hover:text-(--color-text-primary) active:scale-[0.99] cursor-pointer"
         >
-            <span className="flex flex-col justify-center items-center gap-3 w-[280px] py-16 text-(--color-text-primary)">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[rgba(21,93,252,0.12)] shadow-[inset_0_0_0_1px_rgba(21,93,252,0.15)] transition-all duration-300 group-hover:scale-110 group-hover:bg-[rgba(21,93,252,0.18)] group-hover:shadow-[0_0_20px_rgba(21,93,252,0.35)]">
-                    {/* Icon-font glyphs sit on the text baseline: leading-none +
-                        flex-centering the <i> itself keeps the plus visually
-                        centered inside the circle. */}
-                    <i
-                        aria-hidden="true"
-                        className="fi fi-rr-plus flex items-center justify-center text-xl leading-none"
-                    />
-                </span>
-                <span className="text-sm font-medium">New Plan</span>
+            <span className="flex h-11 w-11 items-center justify-center rounded-full border border-(--color-border-primary) bg-(--color-bg-card) text-(--color-primary-blue-light) transition-transform duration-200 group-hover:scale-105">
+                <i aria-hidden="true" className="fi fi-rr-plus text-base" />
             </span>
-        </div>
+            <span className="text-sm font-medium">New trip</span>
+        </button>
     );
 }

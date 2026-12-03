@@ -3,119 +3,148 @@ export default function TripMetaSection({
     isEditing,
     handleInputChange,
     travelStatusOptions,
-    travelTypeOptions
+    travelTypeOptions,
 }) {
-    const inputClasses = "w-full px-3 py-2 rounded bg-(--color-bg-secondary) border-none text-(--color-text-primary) outline-none placeholder:text-(--color-text-muted)";
+    const inputClasses =
+        "rounded-lg border border-(--color-input-border) bg-(--color-input-bg) px-3 py-1.5 text-sm text-(--color-text-primary) placeholder:text-(--color-input-placeholder) outline-none transition-colors focus:border-(--color-primary-blue-light)";
 
     return (
-        <section className="title-section sticky top-12 z-[100] bg-(--color-bg-primary) pt-4 pb-4 mb-6 border-b border-(--color-border-secondary)">
-            <div className="flex justify-between items-end">
-                <div className="flex-1">
-                    {isEditing ? (
-                        <input
-                            type="text"
-                            name="name"
-                            value={formData.name}
-                            onChange={handleInputChange}
-                            placeholder="Destination name"
-                            className="text-(length:--font-size-h1) font-bold bg-transparent border-b border-(--color-border-primary) outline-none w-full text-(--color-text-primary) placeholder:text-(--color-text-muted)"
-                        />
-                    ) : (
-                        <h1 className="text-(length:--font-size-h1) font-bold text-(--color-text-primary) leading-tight">
-                            {formData.name}
-                        </h1>
-                    )}
-                </div>
+        <section className="mb-10 border-b border-(--color-border-secondary) pb-7 pt-4">
+            <div>
+                {isEditing ? (
+                    <input
+                        type="text"
+                        name="name"
+                        value={formData.name}
+                        onChange={handleInputChange}
+                        placeholder="Destination name"
+                        aria-label="Destination name"
+                        className="w-full bg-transparent border-b border-(--color-border-primary) pb-1 text-(length:--font-size-h1) font-bold tracking-[-0.025em] text-(--color-text-primary) placeholder:text-(--color-text-muted) outline-none focus:border-(--color-primary-blue-light)"
+                    />
+                ) : (
+                    <h1 className="text-(length:--font-size-h1) font-bold tracking-[-0.025em] text-(--color-text-primary) leading-tight">
+                        {formData.name}
+                    </h1>
+                )}
             </div>
 
-            {/* Meta Info */}
-            <div className="meta-info flex flex-col gap-3 ml-6 mt-4">
+            <dl className="mt-5 flex flex-col gap-3 text-sm">
                 {/* Travel Date */}
-                <div className="meta-item flex items-center gap-3 text-sm">
-                    <img src="https://cdn-icons-png.flaticon.com/128/3652/3652267.png" alt="calendar" className="w-8 h-8" />
-                    <span className="font-medium w-28 text-(--color-text-secondary)">Travel Date</span>
-                    {isEditing ? (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <input 
-                                type="date" 
-                                name="startDate" 
-                                value={formData.startDate} 
-                                onChange={handleInputChange} 
-                                className={inputClasses + " w-auto"} 
-                            />
-                            <span className="text-(--color-text-muted)">-</span>
-                            <input 
-                                type="date" 
-                                name="endDate" 
-                                value={formData.endDate} 
-                                onChange={handleInputChange} 
-                                className={inputClasses + " w-auto"} 
-                            />
-                        </div>
-                    ) : (
-                        <span className="text-(--color-text-muted)">
-                            {formData.startDate && formData.endDate ? `${formData.startDate} - ${formData.endDate}` : "Not set"}
-                        </span>
-                    )}
+                <div className="flex flex-wrap items-center gap-3">
+                    <dt className="flex w-32 items-center gap-2 text-(--color-text-muted)">
+                        <i className="fi fi-rr-calendar flex items-center text-sm" aria-hidden="true" />
+                        <span>Dates</span>
+                    </dt>
+                    <dd className="text-(--color-text-primary) tabular-nums">
+                        {isEditing ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <input
+                                    type="date"
+                                    name="startDate"
+                                    aria-label="Start date"
+                                    value={formData.startDate}
+                                    onChange={handleInputChange}
+                                    className={inputClasses}
+                                />
+                                <span className="text-(--color-text-muted)">to</span>
+                                <input
+                                    type="date"
+                                    name="endDate"
+                                    aria-label="End date"
+                                    value={formData.endDate}
+                                    onChange={handleInputChange}
+                                    className={inputClasses}
+                                />
+                            </div>
+                        ) : (
+                            <span className={formData.startDate && formData.endDate ? "" : "text-(--color-text-muted)"}>
+                                {formData.startDate && formData.endDate
+                                    ? `${formData.startDate} – ${formData.endDate}`
+                                    : "Not set"}
+                            </span>
+                        )}
+                    </dd>
                 </div>
 
                 {/* Travel Status */}
-                <div className="meta-item flex items-center gap-3 text-sm">
-                    <img src="https://cdn-icons-png.flaticon.com/128/17438/17438463.png" alt="status" className="w-8 h-8" />
-                    <span className="font-medium w-28 text-(--color-text-secondary)">Travel Status</span>
-                    {isEditing ? (
-                        <select 
-                            name="travelStatus" 
-                            value={formData.travelStatus} 
-                            onChange={handleInputChange} 
-                            className={inputClasses + " w-40"}
-                        >
-                            {travelStatusOptions.map((opt) => (
-                                <option key={opt.value} value={opt.value}>{opt.label}</option>
-                            ))}
-                        </select>
-                    ) : (
-                        <span className="text-(--color-text-muted) capitalize">{formData.travelStatus}</span>
-                    )}
+                <div className="flex flex-wrap items-center gap-3">
+                    <dt className="flex w-32 items-center gap-2 text-(--color-text-muted)">
+                        <i className="fi fi-rr-flag flex items-center text-sm" aria-hidden="true" />
+                        <span>Stage</span>
+                    </dt>
+                    <dd className="text-(--color-text-primary)">
+                        {isEditing ? (
+                            <select
+                                name="travelStatus"
+                                aria-label="Trip stage"
+                                value={formData.travelStatus}
+                                onChange={handleInputChange}
+                                className={`${inputClasses} w-44`}
+                            >
+                                {travelStatusOptions.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                    </option>
+                                ))}
+                            </select>
+                        ) : (
+                            <span className="capitalize">{formData.travelStatus}</span>
+                        )}
+                    </dd>
                 </div>
 
                 {/* Travel Type */}
-                <div className="meta-item flex items-center gap-3 text-sm">
-                    <img src="https://cdn-icons-png.flaticon.com/128/3308/3308315.png" alt="type" className="w-8 h-8" />
-                    <span className="font-medium w-28 text-(--color-text-secondary)">Travel Type</span>
-                    {isEditing ? (
-                        <select 
-                            name="travelType" 
-                            value={formData.travelType} 
-                            onChange={handleInputChange} 
-                            className={inputClasses + " w-40"}
-                        >
-                            <option value="" disabled>Select type</option>
-                            {travelTypeOptions.map((opt) => (
-                                <option key={opt.value} value={opt.value}>{opt.label}</option>
-                            ))}
-                        </select>
-                    ) : (
-                        <span className="text-(--color-text-muted)">{formData.travelType || "Not set"}</span>
-                    )}
+                <div className="flex flex-wrap items-center gap-3">
+                    <dt className="flex w-32 items-center gap-2 text-(--color-text-muted)">
+                        <i className="fi fi-rr-tag flex items-center text-sm" aria-hidden="true" />
+                        <span>Type</span>
+                    </dt>
+                    <dd className="text-(--color-text-primary)">
+                        {isEditing ? (
+                            <select
+                                name="travelType"
+                                aria-label="Trip type"
+                                value={formData.travelType}
+                                onChange={handleInputChange}
+                                className={`${inputClasses} w-44`}
+                            >
+                                <option value="" disabled>
+                                    Select type
+                                </option>
+                                {travelTypeOptions.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                    </option>
+                                ))}
+                            </select>
+                        ) : (
+                            <span className={formData.travelType ? "" : "text-(--color-text-muted)"}>
+                                {formData.travelType || "Not set"}
+                            </span>
+                        )}
+                    </dd>
                 </div>
 
-                {/* Image URL (editing only) */}
                 {isEditing && (
-                    <div className="meta-item flex items-center gap-3 text-sm">
-                        <img src="https://cdn-icons-png.flaticon.com/128/1375/1375106.png" alt="image" className="w-8 h-8" />
-                        <span className="font-medium w-28 text-(--color-text-secondary)">Image URL</span>
-                        <input 
-                            type="url" 
-                            name="image" 
-                            value={formData.image} 
-                            onChange={handleInputChange} 
-                            placeholder="https://example.com/image.jpg" 
-                            className={inputClasses + " flex-1 max-w-md"} 
-                        />
+                    <div className="flex flex-wrap items-center gap-3">
+                        <dt className="flex w-32 items-center gap-2 text-(--color-text-muted)">
+                            <i className="fi fi-rr-picture flex items-center text-sm" aria-hidden="true" />
+                            <span>Cover URL</span>
+                        </dt>
+                        <dd className="flex-1 min-w-[220px]">
+                            <input
+                                type="url"
+                                name="image"
+                                aria-label="Cover image URL"
+                                value={formData.image}
+                                onChange={handleInputChange}
+                                placeholder="https://example.com/photo.jpg"
+                                className={`${inputClasses} w-full max-w-md`}
+                            />
+                        </dd>
                     </div>
                 )}
-            </div>
+            </dl>
         </section>
     );
 }
