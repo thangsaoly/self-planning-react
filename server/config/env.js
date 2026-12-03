@@ -14,7 +14,8 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
 }
 
 export const config = {
-  port: Number(process.env.PORT || process.env.SERVER_PORT) || 5000,
+  // Prefer Pterodactyl/container-injected SERVER_PORT over .env PORT when present.
+  port: Number(process.env.SERVER_PORT || process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV || "development",
   isProduction: process.env.NODE_ENV === "production",
   dbStorage: process.env.DB_STORAGE || "./database.sqlite",
